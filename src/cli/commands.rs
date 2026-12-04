@@ -256,6 +256,17 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
         return print_date(&result, target, args, &options(target, args)?);
     }
 
+    if let ["search", query] = parts.as_slice() {
+        args.validate_options(&["--lang", "--category"], &["--json", "--no-color"])?;
+        let options = options(Calendar::SolarHijri, args)?;
+        return super::events::show_search(
+            query,
+            args.value("--category"),
+            options.language == Language::Persian,
+            args.flag("--json"),
+        );
+    }
+
     let common = ["--calendar", "--lang", "--digits", "--week-start"];
 
     let flags = ["--json", "--utc", "--no-color"];

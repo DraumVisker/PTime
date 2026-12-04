@@ -32,3 +32,5 @@ pub use events::{
     DailyEvents, Event, EventCategory, EventRule, Holiday, events_on, holidays_on, upcoming_events,
     upcoming_today,
 };
+
+pub use events::search_events;

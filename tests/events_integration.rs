@@ -185,3 +185,20 @@ fn heritage_festivals() {
         );
     }
 }
+
+#[test]
+fn search_normalizes_persian_and_filters() {
+    assert!(
+        ptime::search_events("NOWRUZ", Some(EventCategory::Cultural),)
+            .iter()
+            .any(|e| e.id == "nowruz")
+    );
+
+    assert!(
+        ptime::search_events("يلدا", None)
+            .iter()
+            .any(|e| e.id == "yalda")
+    );
+
+    assert!(ptime::search_events("nowruz", Some(EventCategory::Historical),).is_empty());
+}

@@ -26,7 +26,7 @@ impl Arguments {
 
             match argument.as_str() {
                 "--calendar" | "--lang" | "--digits" | "--week-start" | "--from" | "--to"
-                | "--days" | "--weeks" | "--months" | "--years" => {
+                | "--category" | "--days" | "--weeks" | "--months" | "--years" => {
                     let value = iter
                         .next()
                         .ok_or_else(|| format!("Missing value for {argument}"))?;

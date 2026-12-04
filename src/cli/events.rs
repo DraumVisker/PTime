@@ -199,3 +199,50 @@ pub fn show_upcoming(
 
     Ok(())
 }
+
+pub fn show_search(
+    query: &str,
+    category: Option<&str>,
+    persian: bool,
+    json_output: bool,
+) -> Result<(), String> {
+    use ptime::EventCategory;
+    let category = match category {
+        None => None,
+        Some("official") => Some(EventCategory::Official),
+        Some("cultural") => Some(EventCategory::Cultural),
+        Some("historical") => Some(EventCategory::Historical),
+        Some("religious") => Some(EventCategory::Religious),
+        Some("international") => Some(EventCategory::International),
+        _ => return Err("Unsupported event category".to_owned()),
+    };
+    let events = ptime::search_events(query, category);
+    if json_output {
+        let rows: Vec<_> = events
+            .iter()
+            .map(|event| {
+                json!({
+                    "id": event.id, "name_en": event.name_en, "name_fa": event.name_fa,
+                    "category": format!("{:?}", event.category), "source": event.source,
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&rows).map_err(|error| error.to_string())?
+        );
+    } else {
+        for event in events {
+            println!(
+                "{} — {}",
+                event.id,
+                if persian {
+                    event.name_fa
+                } else {
+                    event.name_en
+                }
+            );
+        }
+    }
+    Ok(())
+}

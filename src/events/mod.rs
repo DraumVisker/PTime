@@ -102,3 +102,6 @@ pub mod upcoming;
 pub use upcoming::{DailyEvents, upcoming_events, upcoming_today};
 
 pub use holidays::{Holiday, holidays_on};
+
+pub mod search;
+pub use search::search_events;
