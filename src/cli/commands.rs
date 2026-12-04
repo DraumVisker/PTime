@@ -1,0 +1,435 @@
+use ptime::{Calendar, Date};
+
+use ptime::calendar::calculations as calc;
+use ptime::calendar::converter::convert;
+use ptime::calendar::weekday::day_of_week;
+
+use ptime::config::{Config, calendar_name, config_path};
+
+use ptime::renderer::date_info::{format_date, render_date_info};
+
+use ptime::renderer::language::{Language, Numerals, RenderOptions, WeekStart};
+
+use ptime::renderer::layout::center_dashboard;
+use ptime::renderer::month::render_month;
+use ptime::renderer::royal::{render_royal_responsive, render_today_snapshot};
+use ptime::renderer::terminal::{is_interactive, terminal_size};
+use ptime::renderer::year::render_year;
+
+use super::parser::Arguments;
+use super::{json, parser};
+
+fn today(calendar: Calendar, args: &Arguments) -> Result<Date, String> {
+    let result = if args.flag("--utc") {
+        calc::today_utc(calendar)
+    } else {
+        ptime::today(calendar)
+    };
+
+    result.ok_or_else(|| "Unable to determine current date".to_owned())
+}
+
+fn selected_calendar(args: &Arguments) -> Result<Calendar, String> {
+    match args.value("--calendar") {
+        Some(value) => parser::calendar(value),
+        None => Config::load()
+            .map(|config| config.calendar)
+            .map_err(|error| error.to_string()),
+    }
+}
+
+fn options(calendar: Calendar, args: &Arguments) -> Result<RenderOptions, String> {
+    let mut options = RenderOptions::for_calendar(calendar);
+
+    options.colors = is_interactive()
+        && !args.flag("--no-color")
+        && !args.flag("--json")
+        && std::env::var_os("NO_COLOR").is_none();
+
+    match args.value("--lang") {
+        None | Some("en") => {}
+        Some("fa") => {
+            options = options.persian();
+        }
+        Some(value) => {
+            return Err(format!("Unsupported language: {value}"));
+        }
+    }
+
+    match args.value("--digits") {
+        None => {}
+        Some("latin") => options.numerals = Numerals::Latin,
+        Some("persian") => options.numerals = Numerals::Persian,
+        Some(value) => {
+            return Err(format!("Unsupported numerals: {value}"));
+        }
+    }
+
+    match args.value("--week-start") {
+        None => {}
+        Some("monday") => options.week_start = WeekStart::Monday,
+        Some("saturday") => options.week_start = WeekStart::Saturday,
+        Some("sunday") => options.week_start = WeekStart::Sunday,
+        Some(value) => {
+            return Err(format!("Unsupported week start: {value}"));
+        }
+    }
+
+    Ok(options)
+}
+
+fn valid_date(value: &str, calendar: Calendar) -> Result<Date, String> {
+    let date = parser::parse_date(value)?;
+
+    if !calc::is_valid_date(&date, calendar) {
+        return Err(format!("Invalid date: {value}"));
+    }
+
+    Ok(date)
+}
+
+fn print_date(
+    date: &Date,
+    calendar: Calendar,
+    args: &Arguments,
+    options: &RenderOptions,
+) -> Result<(), String> {
+    if args.flag("--json") {
+        println!(
+            "{}",
+            json::date_json(date, calendar).ok_or("Unable to serialize date")?
+        );
+    } else {
+        println!("{}", format_date(date, options.numerals));
+    }
+
+    Ok(())
+}
+
+pub fn handle_config(args: &[String]) -> Result<(), String> {
+    let parts: Vec<&str> = args.iter().map(String::as_str).collect();
+
+    match parts.as_slice() {
+        ["show"] => {
+            let config = Config::load().map_err(|error| error.to_string())?;
+
+            print!("{}", config.serialize());
+        }
+
+        ["path"] => {
+            let path = config_path().map_err(|error| error.to_string())?;
+
+            println!("{}", path.display());
+        }
+
+        ["set", "calendar", value] => {
+            let calendar = parser::calendar(value)?;
+
+            let mut config = Config::load().map_err(|error| error.to_string())?;
+
+            config.calendar = calendar;
+
+            config.save().map_err(|error| error.to_string())?;
+
+            println!("Default calendar saved: {}", calendar_name(calendar),);
+        }
+
+        ["reset"] => {
+            Config::default()
+                .save()
+                .map_err(|error| error.to_string())?;
+
+            println!("Configuration reset successfully.");
+            println!("Default calendar: solar");
+        }
+
+        _ => return Err("Invalid config command. Use ptime --help".to_owned()),
+    }
+
+    Ok(())
+}
+
+fn dashboard(
+    date: &Date,
+    calendar: Calendar,
+    args: &Arguments,
+    options: &RenderOptions,
+    snapshot: Option<&ptime::TodaySnapshot>,
+) -> Result<(), String> {
+    if args.flag("--json") {
+        if let Some(snapshot) = snapshot {
+            println!(
+                "{}",
+                json::snapshot_json(snapshot, calendar).ok_or("Unable to serialize snapshot")?
+            );
+
+            return Ok(());
+        }
+
+        return print_date(date, calendar, args, options);
+    }
+
+    let interactive = is_interactive();
+    let size = terminal_size().unwrap_or_default();
+
+    let columns = if interactive { size.columns } else { 84 };
+
+    let output = match snapshot {
+        Some(snapshot) => render_today_snapshot(snapshot, calendar, options, columns),
+        None => render_royal_responsive(date, calendar, options, columns),
+    }
+    .ok_or("Unable to render dashboard")?;
+
+    if interactive {
+        let centered = center_dashboard(&output, size.columns, size.rows);
+
+        println!("\x1b[2J\x1b[H{centered}");
+    } else {
+        println!("{output}");
+    }
+
+    Ok(())
+}
+
+fn arithmetic(
+    date: &Date,
+    calendar: Calendar,
+    args: &Arguments,
+    subtract: bool,
+) -> Result<Date, String> {
+    let units = ["--days", "--weeks", "--months", "--years"];
+
+    let selected: Vec<&str> = units
+        .into_iter()
+        .filter(|unit| args.value(unit).is_some())
+        .collect();
+
+    if selected.len() != 1 {
+        return Err("Specify exactly one date unit".to_owned());
+    }
+
+    let unit = selected[0];
+    let amount = parser::number::<i64>(args.require(unit)?)?;
+
+    let result = match (subtract, unit) {
+        (false, "--days") => calc::add_days(date, amount, calendar),
+        (true, "--days") => calc::subtract_days(date, amount, calendar),
+        (false, "--weeks") => calc::add_weeks(date, amount, calendar),
+        (true, "--weeks") => calc::subtract_weeks(date, amount, calendar),
+        (false, "--months") => calc::add_months(date, amount, calendar),
+        (true, "--months") => calc::subtract_months(date, amount, calendar),
+        (false, "--years") => calc::add_years(date, amount, calendar),
+        (true, "--years") => calc::subtract_years(date, amount, calendar),
+        _ => None,
+    };
+
+    result.ok_or_else(|| "Date arithmetic exceeds supported range".to_owned())
+}
+
+pub fn execute(args: &Arguments) -> Result<(), String> {
+    let parts: Vec<&str> = args.positional.iter().map(String::as_str).collect();
+
+    if let ["config", rest @ ..] = parts.as_slice() {
+        args.validate_options(&[], &[])?;
+
+        let rest: Vec<String> = rest.iter().map(|value| (*value).to_owned()).collect();
+
+        return handle_config(&rest);
+    }
+
+    if let ["convert", value] = parts.as_slice() {
+        args.validate_options(
+            &["--from", "--to", "--lang", "--digits"],
+            &["--json", "--no-color"],
+        )?;
+
+        let source = parser::calendar(args.require("--from")?)?;
+        let target = parser::calendar(args.require("--to")?)?;
+        let date = valid_date(value, source)?;
+
+        let result = convert(&date, source, target).ok_or("Conversion exceeds supported range")?;
+
+        return print_date(&result, target, args, &options(target, args)?);
+    }
+
+    let common = ["--calendar", "--lang", "--digits", "--week-start"];
+
+    let flags = ["--json", "--utc", "--no-color"];
+
+    match parts.as_slice() {
+        ["add" | "subtract", _] => {
+            args.validate_options(
+                &[
+                    "--calendar",
+                    "--lang",
+                    "--digits",
+                    "--days",
+                    "--weeks",
+                    "--months",
+                    "--years",
+                ],
+                &["--json", "--no-color"],
+            )?;
+        }
+
+        ["month", ..] | ["year", ..] => {
+            args.validate_options(&common, &["--utc", "--no-color"])?;
+        }
+
+        [] | ["today"] => {
+            args.validate_options(&common, &["--json", "--utc", "--no-color", "--once"])?;
+        }
+
+        ["info", _] | ["weekday", _] | ["diff", _, _] => {
+            args.validate_options(&common, &flags)?;
+        }
+
+        _ => return Err("Invalid command. Use ptime --help".to_owned()),
+    }
+
+    let calendar = selected_calendar(args)?;
+    let options = options(calendar, args)?;
+
+    match parts.as_slice() {
+        [] | ["today"] => {
+            let render = || {
+                if args.flag("--utc") {
+                    let date = today(calendar, args)?;
+
+                    dashboard(&date, calendar, args, &options, None)
+                } else {
+                    let snapshot =
+                        ptime::TodaySnapshot::now().ok_or("Unable to determine current time")?;
+
+                    dashboard(
+                        snapshot.date(calendar),
+                        calendar,
+                        args,
+                        &options,
+                        Some(&snapshot),
+                    )
+                }
+            };
+
+            if is_interactive() && !args.flag("--once") && !args.flag("--json") {
+                super::live::run(render)
+            } else {
+                render()
+            }
+        }
+
+        ["month"] => {
+            let date = today(calendar, args)?;
+
+            let output = render_month(date.year, date.month, calendar, Some(&date), &options)
+                .ok_or("Unable to render month")?;
+
+            println!("{output}");
+
+            Ok(())
+        }
+
+        ["month", year, month] => {
+            let year = parser::number::<i32>(year)?;
+            let month = parser::number::<u8>(month)?;
+
+            let current = today(calendar, args).ok();
+
+            let output = render_month(year, month, calendar, current.as_ref(), &options)
+                .ok_or("Invalid or unsupported month")?;
+
+            println!("{output}");
+
+            Ok(())
+        }
+
+        ["year"] | ["year", _] => {
+            let current = today(calendar, args).ok();
+
+            let year = match parts.get(1) {
+                Some(value) => parser::number::<i32>(value)?,
+                None => {
+                    current
+                        .as_ref()
+                        .ok_or("Unable to determine current year")?
+                        .year
+                }
+            };
+
+            let output = render_year(year, calendar, current.as_ref(), &options)
+                .ok_or("Invalid or unsupported year")?;
+
+            println!("{output}");
+
+            Ok(())
+        }
+
+        ["info", value] => {
+            let date = valid_date(value, calendar)?;
+
+            if args.flag("--json") {
+                return print_date(&date, calendar, args, &options);
+            }
+
+            let output = render_date_info(&date, calendar, &options)
+                .ok_or("Unable to render date information")?;
+
+            println!("{output}");
+
+            Ok(())
+        }
+
+        ["weekday", value] => {
+            let date = valid_date(value, calendar)?;
+
+            let weekday = day_of_week(&date, calendar).ok_or("Unable to calculate weekday")?;
+
+            if args.flag("--json") {
+                println!(
+                    "{{\"weekday\":\"{}\",\"iso_number\":{},\"iranian_number\":{}}}",
+                    weekday.name_en(),
+                    weekday.iso_number(),
+                    weekday.iranian_number(),
+                );
+            } else {
+                let name = match options.language {
+                    Language::English => weekday.name_en(),
+                    Language::Persian => weekday.name_fa(),
+                };
+
+                println!("{name}");
+            }
+
+            Ok(())
+        }
+
+        [command @ ("add" | "subtract"), value] => {
+            let date = valid_date(value, calendar)?;
+
+            let result = arithmetic(&date, calendar, args, *command == "subtract")?;
+
+            print_date(&result, calendar, args, &options)
+        }
+
+        ["diff", first, second] => {
+            let first = valid_date(first, calendar)?;
+            let second = valid_date(second, calendar)?;
+
+            let days = calc::days_between(&first, calendar, &second, calendar)
+                .ok_or("Unable to calculate date difference")?;
+
+            if args.flag("--json") {
+                println!("{{\"days\":{days}}}");
+            } else {
+                println!(
+                    "{}",
+                    ptime::renderer::digits::format_number(days, options.numerals,)
+                );
+            }
+
+            Ok(())
+        }
+
+        _ => Err("Invalid arguments. Use ptime --help".to_owned()),
+    }
+}

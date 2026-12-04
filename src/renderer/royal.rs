@@ -1,7 +1,8 @@
+use super::rtl::display_text;
 use crate::calendar::calculations::{
-    day_of_year, days_in_year, days_remaining_in_year, first_day_of_month, is_leap_year,
-    last_day_of_month,
+    day_of_year, first_day_of_month, is_leap_year, last_day_of_month,
 };
+use crate::calendar::timezone::TodaySnapshot;
 
 use crate::calendar::converter::{Calendar, convert, to_jdn};
 
@@ -42,8 +43,7 @@ fn calendar_style(calendar: Calendar) -> &'static str {
 fn render_header(width: usize, options: &RenderOptions) -> String {
     let lines = vec![
         String::new(),
-        center_text(&gold("P T I M E", options), width - 2),
-        center_text(&gold("P E R S I A N   T I M E", options), width - 2),
+        center_text(&gold("P T I M E (Persian Time)", options), width - 2),
         center_text("History · Time · Civilization", width - 2),
         String::new(),
     ];
@@ -62,13 +62,22 @@ fn render_month_panel(date: &Date, calendar: Calendar, options: &RenderOptions) 
 
     let mut lines = vec![
         String::new(),
-        center_text(&format_long_date(date, calendar, options)?, PANEL_WIDTH - 2),
+        center_text(
+            &display_text(&format_long_date(date, calendar, options)?),
+            PANEL_WIDTH - 2,
+        ),
         String::new(),
     ];
 
     let mut headers = String::new();
 
-    for header in weekday_headers(options.language, options.week_start) {
+    let mut labels = weekday_headers(options.language, options.week_start);
+
+    if options.language == Language::Persian {
+        labels.reverse();
+    }
+
+    for header in labels {
         headers.push_str(&gold(&format!("{header:^5}"), options));
     }
 
@@ -78,7 +87,13 @@ fn render_month_panel(date: &Date, calendar: Calendar, options: &RenderOptions) 
     for week in &grid.weeks {
         let mut line = String::new();
 
-        for cell in week {
+        let mut cells = *week;
+
+        if options.language == Language::Persian {
+            cells.reverse();
+        }
+
+        for cell in &cells {
             let Some(day) = cell else {
                 line.push_str("     ");
                 continue;
@@ -149,6 +164,7 @@ fn render_information_panel(
     date: &Date,
     calendar: Calendar,
     options: &RenderOptions,
+    snapshot: Option<&TodaySnapshot>,
 ) -> Option<String> {
     let mut lines = vec![String::new()];
 
@@ -159,17 +175,45 @@ fn render_information_panel(
     ] {
         let label = calendar_name(target, options.language);
 
-        let value = match convert(date, calendar, target) {
+        let value = match match snapshot {
+            Some(snapshot) => {
+                let current = snapshot.date(target);
+
+                Some(Date {
+                    year: current.year,
+                    month: current.month,
+                    day: current.day,
+                })
+            }
+            None => convert(date, calendar, target),
+        } {
             Some(converted) => format_date(&converted, options.numerals),
             None => localized("Unavailable", "خارج از محدوده", options).to_owned(),
         };
 
         lines.push(format!(
             "  {}",
-            colors::paint(label, calendar_style(target), options.colors,)
+            colors::paint(&display_text(label), calendar_style(target), options.colors,)
         ));
 
-        lines.push(format!("  {value}"));
+        if let Some(snapshot) = snapshot {
+            let clock = snapshot.clock(target);
+
+            let time = format_number(clock.format(), options.numerals);
+
+            lines.push(format!("  {value}  {time}"));
+
+            lines.push(format!(
+                "  {}",
+                display_text(match (options.language, target) {
+                    (Language::Persian, Calendar::Gregorian) => "زمان هماهنگ جهانی",
+                    (Language::Persian, _) => "زمان رسمی ایران",
+                    _ => crate::timezone_name(target),
+                }),
+            ));
+        } else {
+            lines.push(format!("  {value}"));
+        }
         lines.push(String::new());
     }
 
@@ -188,11 +232,18 @@ fn render_information_panel(
         Language::Persian => weekday.name_fa(),
     };
 
-    lines.push(format!("  {weekday} · {status}"));
+    lines.push(format!(
+        "  {}",
+        display_text(&format!("{weekday} · {status}"))
+    ));
 
     lines.push(format!(
-        "  JDN: {}",
-        format_number(to_jdn(date, calendar)?, options.numerals,)
+        "  {}",
+        display_text(&format!(
+            "{}: {}",
+            localized("Day of year", "روز سال", options,),
+            format_number(day_of_year(date, calendar)?, options.numerals,),
+        ))
     ));
 
     lines.push(String::new());
@@ -202,7 +253,7 @@ fn render_information_panel(
     }
 
     Some(boxed_panel(
-        localized("Date Information", "اطلاعات تاریخ", options),
+        localized("Date & Time", "تاریخ و زمان", options),
         &lines,
         PANEL_WIDTH,
         options.colors,
@@ -214,47 +265,87 @@ fn render_progress_panel(
     calendar: Calendar,
     width: usize,
     options: &RenderOptions,
+    snapshot: Option<&TodaySnapshot>,
 ) -> Option<String> {
-    let ordinal = day_of_year(date, calendar)?;
-    let total = days_in_year(date.year, calendar)?;
+    let mut lines = Vec::new();
 
-    let remaining = days_remaining_in_year(date, calendar)?;
+    for target in [
+        Calendar::SolarHijri,
+        Calendar::Imperial,
+        Calendar::Gregorian,
+    ] {
+        let progress = match snapshot {
+            Some(snapshot) => snapshot.year_progress(target),
+            None => convert(date, calendar, target)
+                .and_then(|date| crate::YearProgress::calculate(&date, target)),
+        };
 
-    let percentage = f64::from(ordinal) * 100.0 / f64::from(total);
+        let label = display_text(calendar_name(target, options.language));
 
-    let bar_width = width.saturating_sub(16);
+        let style = calendar_style(target);
 
-    let filled = usize::from(ordinal) * bar_width / usize::from(total);
+        let Some(progress) = progress else {
+            lines.push(colors::paint(&label, style, options.colors));
 
-    let bar = format!(
-        "{}{}",
-        colors::paint(&"█".repeat(filled), colors::GOLD, options.colors,),
-        colors::paint(&"░".repeat(bar_width - filled), colors::DIM, options.colors,),
-    );
+            lines.push(display_text(localized(
+                "Unavailable",
+                "خارج از محدوده",
+                options,
+            )));
 
-    let percentage = format_number(format!("{percentage:.2}"), options.numerals);
+            lines.push(String::new());
+            continue;
+        };
 
-    let progress = format!("{bar} {percentage}%");
+        let number = |value: u16| format_number(value, options.numerals);
 
-    let elapsed = format!(
-        "{} / {}",
-        format_number(ordinal, options.numerals),
-        format_number(total, options.numerals),
-    );
+        let year = format_number(progress.year, options.numerals);
 
-    let remaining = format!(
-        "{}: {}",
-        localized("Days remaining", "روزهای باقی‌مانده", options,),
-        format_number(remaining, options.numerals),
-    );
+        let mut percentage = format_number(format!("{:.2}", progress.percentage), options.numerals);
 
-    let lines = vec![
-        String::new(),
-        center_text(&progress, width - 2),
-        center_text(&elapsed, width - 2),
-        center_text(&remaining, width - 2),
-        String::new(),
-    ];
+        if options.language == Language::Persian {
+            percentage = percentage.replace('.', "٫");
+            percentage.push('٪');
+        } else {
+            percentage.push('%');
+        }
+
+        let title = format!("{label} · {year}");
+
+        lines.push(center_text(
+            &colors::paint(&title, style, options.colors),
+            width - 2,
+        ));
+
+        let bar_width = width.saturating_sub(16);
+
+        let filled = progress.filled_cells(bar_width).min(bar_width);
+
+        let active = colors::paint(&"█".repeat(filled), style, options.colors);
+
+        let inactive = colors::paint(&"░".repeat(bar_width - filled), colors::DIM, options.colors);
+
+        let bar = if options.language == Language::Persian {
+            format!("{percentage} {inactive}{active}")
+        } else {
+            format!("{active}{inactive} {percentage}")
+        };
+
+        lines.push(center_text(&bar, width - 2));
+
+        let remaining_label =
+            display_text(localized("Days remaining", "روزهای باقی‌مانده", options));
+
+        let statistics = format!(
+            "{} / {} | {}: {}",
+            number(progress.elapsed),
+            number(progress.total),
+            remaining_label,
+            number(progress.remaining),
+        );
+
+        lines.push(center_text(&statistics, width - 2));
+    }
 
     Some(boxed_panel(
         localized("Year Progress", "پیشرفت سال", options),
@@ -269,9 +360,10 @@ fn render_compact(
     calendar: Calendar,
     columns: usize,
     options: &RenderOptions,
+    snapshot: Option<&TodaySnapshot>,
 ) -> Option<String> {
     let mut lines = vec![
-        "P T I M E".to_owned(),
+        "P T I M E (Persian Time)".to_owned(),
         format_long_date(date, calendar, options)?,
         String::new(),
     ];
@@ -281,24 +373,61 @@ fn render_compact(
         Calendar::Imperial,
         Calendar::Gregorian,
     ] {
-        if let Some(value) = convert(date, calendar, target) {
-            lines.push(calendar_name(target, options.language).to_owned());
+        if let Some(value) = match snapshot {
+            Some(snapshot) => {
+                let date = snapshot.date(target);
+
+                Some(Date {
+                    year: date.year,
+                    month: date.month,
+                    day: date.day,
+                })
+            }
+            None => convert(date, calendar, target),
+        } {
+            lines.push(display_text(calendar_name(target, options.language)));
 
             lines.push(format_date(&value, options.numerals));
         }
     }
 
-    let ordinal = day_of_year(date, calendar)?;
-    let total = days_in_year(date.year, calendar)?;
-
-    let percentage = f64::from(ordinal) * 100.0 / f64::from(total);
-
     lines.push(String::new());
 
-    lines.push(format!(
-        "{}%",
-        format_number(format!("{percentage:.2}"), options.numerals,),
-    ));
+    for target in [
+        Calendar::SolarHijri,
+        Calendar::Imperial,
+        Calendar::Gregorian,
+    ] {
+        let progress = match snapshot {
+            Some(snapshot) => snapshot.year_progress(target),
+            None => convert(date, calendar, target)
+                .and_then(|date| crate::YearProgress::calculate(&date, target)),
+        };
+
+        let Some(progress) = progress else {
+            continue;
+        };
+
+        lines.push(display_text(calendar_name(target, options.language)));
+
+        let remaining = format_number(progress.remaining, options.numerals);
+
+        let percentage = format_number(format!("{:.2}", progress.percentage), options.numerals);
+
+        let percentage = if options.language == Language::Persian {
+            format!("{}٪", percentage.replace('.', "٫"))
+        } else {
+            format!("{percentage}%")
+        };
+
+        lines.push(format!(
+            "{}: {}",
+            display_text(localized("Days remaining", "روزهای باقی‌مانده", options,)),
+            remaining,
+        ));
+
+        lines.push(percentage);
+    }
 
     let mut output = Vec::new();
 
@@ -318,16 +447,17 @@ fn render_compact(
     Some(output.join("\n"))
 }
 
-pub fn render_royal_responsive(
+fn render_royal_internal(
     date: &Date,
     calendar: Calendar,
     options: &RenderOptions,
     columns: usize,
+    snapshot: Option<&TodaySnapshot>,
 ) -> Option<String> {
     to_jdn(date, calendar)?;
 
     if columns < 42 {
-        return render_compact(date, calendar, columns, options);
+        return render_compact(date, calendar, columns, options, snapshot);
     }
 
     let wide = columns >= 84;
@@ -338,12 +468,16 @@ pub fn render_royal_responsive(
 
     let month = render_month_panel(date, calendar, options)?;
 
-    let info = render_information_panel(date, calendar, options)?;
+    let info = render_information_panel(date, calendar, options, snapshot)?;
 
-    let progress = render_progress_panel(date, calendar, width, options)?;
+    let progress = render_progress_panel(date, calendar, width, options, snapshot)?;
 
     let body = if wide {
-        join_columns(&month, &info, PANEL_GAP)
+        {
+            let (month, info) = equalize_panel_heights(&month, &info);
+
+            join_columns(&month, &info, PANEL_GAP)
+        }
     } else {
         format!("{month}\n{info}")
     };
@@ -359,4 +493,28 @@ pub fn render_royal_responsive(
 
 pub fn render_royal(date: &Date, calendar: Calendar, options: &RenderOptions) -> Option<String> {
     render_royal_responsive(date, calendar, options, 84)
+}
+
+pub fn render_royal_responsive(
+    date: &Date,
+    calendar: Calendar,
+    options: &RenderOptions,
+    columns: usize,
+) -> Option<String> {
+    render_royal_internal(date, calendar, options, columns, None)
+}
+
+pub fn render_today_snapshot(
+    snapshot: &TodaySnapshot,
+    calendar: Calendar,
+    options: &RenderOptions,
+    columns: usize,
+) -> Option<String> {
+    render_royal_internal(
+        snapshot.date(calendar),
+        calendar,
+        options,
+        columns,
+        Some(snapshot),
+    )
 }

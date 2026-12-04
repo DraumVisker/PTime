@@ -1,8 +1,11 @@
 use super::colors;
+use super::rtl::display_text;
 
 pub fn visible_width(text: &str) -> usize {
+    use unicode_width::UnicodeWidthStr;
+
     let mut chars = text.chars();
-    let mut width = 0;
+    let mut plain = String::new();
 
     while let Some(ch) = chars.next() {
         if ch == '\x1b' {
@@ -17,12 +20,12 @@ pub fn visible_width(text: &str) -> usize {
             continue;
         }
 
-        if !ch.is_control() && !matches!(ch, '\u{200c}' | '\u{200d}') {
-            width += 1;
+        if !ch.is_control() {
+            plain.push(ch);
         }
     }
 
-    width
+    UnicodeWidthStr::width(plain.as_str())
 }
 
 pub fn pad_right(text: &str, width: usize) -> String {
@@ -52,7 +55,10 @@ pub fn boxed_panel(title: &str, lines: &[String], width: usize, colored: bool) -
     output.push(gold(&format!("╭{}╮", "─".repeat(inner))));
 
     if !title.is_empty() {
-        output.push(format!("{edge}{}{edge}", center_text(&gold(title), inner)));
+        output.push(format!(
+            "{edge}{}{edge}",
+            center_text(&gold(&display_text(title)), inner)
+        ));
 
         output.push(gold(&format!("├{}┤", "─".repeat(inner))));
     }
@@ -122,4 +128,32 @@ pub fn center_dashboard(text: &str, columns: usize, rows: usize) -> String {
         .join("\n");
 
     format!("{}{body}", "\n".repeat(top))
+}
+
+pub fn equalize_panel_heights(left: &str, right: &str) -> (String, String) {
+    fn extend(panel: &str, height: usize) -> String {
+        let mut lines: Vec<String> = panel.lines().map(str::to_owned).collect();
+
+        if lines.len() >= height || lines.len() < 3 {
+            return panel.to_owned();
+        }
+
+        let Some(bottom) = lines.pop() else {
+            return panel.to_owned();
+        };
+
+        let blank = lines.last().cloned().unwrap_or_default();
+
+        while lines.len() + 1 < height {
+            lines.push(blank.clone());
+        }
+
+        lines.push(bottom);
+
+        lines.join("\n")
+    }
+
+    let height = left.lines().count().max(right.lines().count());
+
+    (extend(left, height), extend(right, height))
 }
