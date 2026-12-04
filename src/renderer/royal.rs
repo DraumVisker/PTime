@@ -545,24 +545,62 @@ pub fn fit_live_dashboard(
         .iter()
         .map(|line| display_text(line))
         .collect::<Vec<_>>();
-    if width >= 40 && width <= columns && lines.iter().all(|line| visible_width(line) <= width - 2)
-    {
-        let panel = boxed_panel(
-            localized("Events & Holidays", "مناسبت‌ها", options),
-            &lines,
-            width,
-            options.colors,
-        );
-        let full = if let Some((body, footer)) = output.rsplit_once("Persian Calendar & History") {
-            format!(
-                "{}\n{panel}\nPersian Calendar & History{footer}",
-                body.trim_end()
-            )
-        } else {
-            format!("{output}\n{panel}")
-        };
-        if full.lines().count() <= rows {
-            return full;
+
+    // Remove only empty padding rows, never borders or calendar data.
+    fn padding_row(line: &str) -> bool {
+        let mut chars = line.chars();
+        while let Some(ch) = chars.next() {
+            if ch == '\x1b' {
+                if chars.next() == Some('[') {
+                    for next in chars.by_ref() {
+                        if ('@'..='~').contains(&next) {
+                            break;
+                        }
+                    }
+                }
+            } else if ch != '│' && !ch.is_whitespace() {
+                return false;
+            }
+        }
+        true
+    }
+
+    let tight = output
+        .lines()
+        .filter(|line| !padding_row(line))
+        .collect::<Vec<_>>()
+        .join("\n");
+    if width >= 40 && width <= columns {
+        let event_title = localized("Events & Holidays", "مناسبت‌ها", options);
+        for limit in (1..=lines.len()).rev() {
+            for base in [output, tight.as_str()] {
+                let content = lines
+                    .iter()
+                    .filter(|line| !line.trim().is_empty())
+                    .take(limit)
+                    .cloned()
+                    .collect::<Vec<_>>();
+                if content.iter().any(|line| visible_width(line) > width - 2) {
+                    continue;
+                }
+                let panel = boxed_panel(event_title, &content, width, options.colors);
+                let full =
+                    if let Some((body, footer)) = base.rsplit_once("Persian Calendar & History") {
+                        format!(
+                            "{}\n{panel}\nPersian Calendar & History{footer}",
+                            body.trim_end()
+                        )
+                    } else {
+                        format!("{base}\n{panel}")
+                    };
+                if full.lines().count() <= rows {
+                    return full;
+                }
+            }
+        }
+        // If even a small events panel cannot fit, keep the Royal calendar itself.
+        if tight.lines().count() <= rows {
+            return tight;
         }
     }
 
