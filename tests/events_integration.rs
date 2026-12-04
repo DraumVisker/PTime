@@ -167,3 +167,21 @@ fn historical_constitution_holiday() {
     assert!(!ptime::holidays_on(&date(1976, 8, 5), Calendar::Gregorian).is_empty());
     assert!(ptime::holidays_on(&date(1405, 5, 14), Calendar::SolarHijri).is_empty());
 }
+
+#[test]
+fn historical_events_are_not_annual() {
+    let event = event_by_id("oil-nationalization-senate").unwrap();
+    assert!(event.matches(&date(1951, 3, 20), Calendar::Gregorian));
+    assert!(!event.matches(&date(2026, 3, 20), Calendar::Gregorian));
+}
+
+#[test]
+fn heritage_festivals() {
+    for (m, d, id) in [(4, 13, "tirgan"), (7, 16, "mehregan"), (11, 10, "sadeh")] {
+        assert!(
+            events_on(&date(1405, m, d), Calendar::SolarHijri)
+                .iter()
+                .any(|e| e.id == id)
+        );
+    }
+}
