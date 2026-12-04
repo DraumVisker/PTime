@@ -160,7 +160,9 @@ pub fn render_month(
 
             let cell = if selected_day {
                 colors::paint(&formatted, colors::HIGHLIGHT, options.colors)
-            } else if is_weekend(weekday, calendar) {
+            } else if is_weekend(weekday, calendar)
+                || !crate::events::holidays_on(&date, calendar).is_empty()
+            {
                 colors::paint(&formatted, colors::RED, options.colors)
             } else {
                 formatted

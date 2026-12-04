@@ -161,3 +161,9 @@ fn upcoming_invalid_date() {
 fn upcoming_range_limit() {
     assert!(ptime::upcoming_events(&date(1405, 1, 1), Calendar::SolarHijri, 3661,).is_none());
 }
+
+#[test]
+fn historical_constitution_holiday() {
+    assert!(!ptime::holidays_on(&date(1976, 8, 5), Calendar::Gregorian).is_empty());
+    assert!(ptime::holidays_on(&date(1405, 5, 14), Calendar::SolarHijri).is_empty());
+}

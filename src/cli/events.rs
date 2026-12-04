@@ -50,6 +50,7 @@ pub fn show_events(
                     "source": holiday.source,
                 })
             }).collect::<Vec<_>>(),
+            "calendar": ptime::config::calendar_name(calendar),
             "catalog_complete": false,
         });
 
@@ -141,7 +142,8 @@ pub fn show_upcoming(
         println!(
             "{}",
             serde_json::to_string_pretty(&json!({
-                "catalog_complete": false,
+                "calendar": ptime::config::calendar_name(calendar),
+            "catalog_complete": false,
                 "days": result,
             }))
             .map_err(|error| error.to_string())?

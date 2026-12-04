@@ -118,7 +118,9 @@ fn render_month_panel(date: &Date, calendar: Calendar, options: &RenderOptions) 
             } else {
                 let text = format!(" {number:>2}  ");
 
-                if is_weekend(day_of_week(&current, calendar)?, calendar) {
+                if is_weekend(day_of_week(&current, calendar)?, calendar)
+                    || !crate::events::holidays_on(&current, calendar).is_empty()
+                {
                     colors::paint(&text, colors::RED, options.colors)
                 } else {
                     text

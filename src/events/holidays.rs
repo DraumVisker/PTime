@@ -10,8 +10,10 @@ pub struct Holiday {
     pub source: &'static str,
 }
 
-const SOURCE: &str = "https://taghvimshamsi.ir/calendar/1405/";
+const SOURCE: &str = "https://calendar.rooy.dad/en/1405";
+const HISTORICAL_SOURCE: &str = "https://wikileaks.org/plusd/cables/1975TEHRAN11106_b.html";
 
+// Selected civil holidays only, not a complete legal calendar.
 pub static HOLIDAYS: &[Holiday] = &[
     Holiday {
         year: 1405,
@@ -48,18 +50,42 @@ pub static HOLIDAYS: &[Holiday] = &[
     Holiday {
         year: 1405,
         month: 1,
-        day: 12,
-        name_en: "Islamic Republic Day",
-        name_fa: "روز جمهوری اسلامی",
-        source: SOURCE,
-    },
-    Holiday {
-        year: 1405,
-        month: 1,
         day: 13,
         name_en: "Nature Day",
         name_fa: "روز طبیعت",
         source: SOURCE,
+    },
+    Holiday {
+        year: 1355,
+        month: 1,
+        day: 1,
+        name_en: "Nowruz (1976)",
+        name_fa: "نوروز ۱۳۵۵",
+        source: HISTORICAL_SOURCE,
+    },
+    Holiday {
+        year: 1355,
+        month: 1,
+        day: 2,
+        name_en: "Nowruz holiday (1976)",
+        name_fa: "تعطیلات نوروز ۱۳۵۵",
+        source: HISTORICAL_SOURCE,
+    },
+    Holiday {
+        year: 1355,
+        month: 1,
+        day: 13,
+        name_en: "Sizdah Bedar (1976)",
+        name_fa: "سیزده‌به‌در ۱۳۵۵",
+        source: HISTORICAL_SOURCE,
+    },
+    Holiday {
+        year: 1355,
+        month: 5,
+        day: 14,
+        name_en: "Constitution Day (1976)",
+        name_fa: "روز مشروطیت ۱۳۵۵",
+        source: HISTORICAL_SOURCE,
     },
 ];
 

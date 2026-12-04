@@ -326,3 +326,12 @@ fn cli_live_option_rejected_for_conversion() {
 
     assert!(!output.status.success());
 }
+
+#[test]
+fn cli_events_json() {
+    let env = Environment::new();
+    let output = env.success(&["events", "1405/09/30", "--json"]);
+    let value: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(value["events"][0]["id"], "yalda");
+    assert_eq!(value["calendar"], "solar");
+}

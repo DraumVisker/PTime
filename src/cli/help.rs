@@ -15,6 +15,8 @@ COMMANDS
     convert DATE              Convert between calendars
     add DATE                  Add days, weeks, months or years
     subtract DATE             Subtract date units
+    events [DATE]             Show recorded events and holidays
+    upcoming                  Show upcoming events (--days N)
     diff DATE DATE            Calculate signed day difference
 
 CONFIGURATION

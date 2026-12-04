@@ -326,11 +326,7 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
         }
 
         ["upcoming"] => {
-            let days = args
-                .value("--days")
-                .unwrap_or("30")
-                .parse::<u32>()
-                .map_err(|_| "Invalid number of days")?;
+            let days = parser::number::<u32>(args.value("--days").unwrap_or("30"))?;
 
             let date = today(calendar, args)?;
 
