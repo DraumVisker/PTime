@@ -29,3 +29,11 @@ Only selected civil holidays and pre-1979 historical records are included; not a
 ## Release checklist
 
 Run all tests and Clippy on a supported Rust toolchain; verify TUI in Kitty and Alacritty, terminal resize and Ctrl+C; verify holiday data against primary sources; select a registry name and license before public distribution. No beta release is asserted by this source bundle.
+
+## Heritage and astronomy extensions
+
+`ptime history` lists selected Iranian history; `ptime history کوروش --lang fa` searches it. `ptime history pahlavi --json` provides year-precision records, BCE/CE and sources. Ancient records are not assigned invented month/day dates. The historic holiday dataset includes the documented October 26, 1976 holiday, not a modern holiday.
+
+`ptime equinox 2026 --json` estimates the March equinox in UTC and Tehran time, using Meeus, *Astronomical Algorithms*, chapter 27 and the [NASA Delta T polynomial](https://eclipse.gsfc.nasa.gov/SEcat5/deltatpoly.html). Supported Gregorian years: 2005–2050. This is not an authoritative astronomical ephemeris or a change to the leap-year engine.
+
+The catalog remains selected, not exhaustive. No lunar calendar. The terminal UI still needs manual verification; no public beta release is claimed. License and package registry identity remain owner decisions.
