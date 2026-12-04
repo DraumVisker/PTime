@@ -99,7 +99,7 @@ fn test_invalid_configuration() {
         "calendar = \"unknown\"",
         "calendar =",
         "calendar = solar",
-        "language = \"fa\"",
+        "language = \"invalid\"",
         "calendar = \"solar\"\ncalendar = \"imperial\"",
     ] {
         assert!(Config::parse(content).is_err());
@@ -113,7 +113,10 @@ fn test_configuration_round_trip() {
         Calendar::SolarHijri,
         Calendar::Imperial,
     ] {
-        let config = Config { calendar };
+        let config = Config {
+            calendar,
+            ..Config::default()
+        };
 
         let restored = Config::parse(&config.serialize()).unwrap();
 
@@ -139,6 +142,7 @@ fn test_save_and_load_configuration() {
 
     let config = Config {
         calendar: Calendar::Imperial,
+        ..Config::default()
     };
 
     config.save_to(&path).unwrap();
@@ -157,6 +161,7 @@ fn test_update_configuration() {
 
     let updated = Config {
         calendar: Calendar::Gregorian,
+        ..Config::default()
     };
 
     updated.save_to(&path).unwrap();
@@ -171,6 +176,7 @@ fn test_reset_configuration() {
 
     Config {
         calendar: Calendar::Imperial,
+        ..Config::default()
     }
     .save_to(&path)
     .unwrap();
@@ -181,4 +187,13 @@ fn test_reset_configuration() {
         Config::load_from(&path).unwrap().calendar,
         Calendar::SolarHijri
     );
+}
+
+#[test]
+fn preferences_round_trip() {
+    let mut config = Config::default();
+    config.set("language", "fa").unwrap();
+    config.set("digits", "latin").unwrap();
+    config.set("week-start", "sunday").unwrap();
+    assert_eq!(Config::parse(&config.serialize()).unwrap(), config);
 }

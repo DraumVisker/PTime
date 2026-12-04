@@ -8,12 +8,18 @@ use crate::calendar::converter::Calendar;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Config {
     pub calendar: Calendar,
+    pub language: Option<crate::renderer::language::Language>,
+    pub numerals: Option<crate::renderer::language::Numerals>,
+    pub week_start: Option<crate::renderer::language::WeekStart>,
 }
 
 impl Default for Config {
     fn default() -> Self {
         Self {
             calendar: Calendar::SolarHijri,
+            language: None,
+            numerals: None,
+            week_start: None,
         }
     }
 }
@@ -54,47 +60,101 @@ pub fn config_path() -> io::Result<PathBuf> {
 
 impl Config {
     pub fn serialize(&self) -> String {
-        format!("calendar = \"{}\"\n", calendar_name(self.calendar))
+        use crate::renderer::language::{Language, Numerals, WeekStart};
+        let mut result = format!("calendar = \"{}\"\n", calendar_name(self.calendar));
+        for (key, value) in [
+            (
+                "language",
+                self.language.map(|v| match v {
+                    Language::English => "en",
+                    Language::Persian => "fa",
+                }),
+            ),
+            (
+                "digits",
+                self.numerals.map(|v| match v {
+                    Numerals::Latin => "latin",
+                    Numerals::Persian => "persian",
+                }),
+            ),
+            (
+                "week-start",
+                self.week_start.map(|v| match v {
+                    WeekStart::Monday => "monday",
+                    WeekStart::Saturday => "saturday",
+                    WeekStart::Sunday => "sunday",
+                }),
+            ),
+        ] {
+            if let Some(value) = value {
+                result.push_str(&format!("{key} = \"{value}\"\n"));
+            }
+        }
+        result
+    }
+
+    pub fn set(&mut self, key: &str, value: &str) -> io::Result<()> {
+        use crate::renderer::language::{Language, Numerals, WeekStart};
+        let invalid = || {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Unsupported configuration key or value",
+            )
+        };
+        match key {
+            "calendar" => self.calendar = parse_calendar(value).ok_or_else(invalid)?,
+            "language" => {
+                self.language = match value {
+                    "en" => Some(Language::English),
+                    "fa" => Some(Language::Persian),
+                    "auto" => None,
+                    _ => return Err(invalid()),
+                }
+            }
+            "digits" => {
+                self.numerals = match value {
+                    "latin" => Some(Numerals::Latin),
+                    "persian" => Some(Numerals::Persian),
+                    "auto" => None,
+                    _ => return Err(invalid()),
+                }
+            }
+            "week-start" => {
+                self.week_start = match value {
+                    "monday" => Some(WeekStart::Monday),
+                    "saturday" => Some(WeekStart::Saturday),
+                    "sunday" => Some(WeekStart::Sunday),
+                    "auto" => None,
+                    _ => return Err(invalid()),
+                }
+            }
+            _ => return Err(invalid()),
+        }
+        Ok(())
     }
 
     pub fn parse(content: &str) -> io::Result<Self> {
         let mut config = Self::default();
-        let mut seen_calendar = false;
-
+        let mut seen = std::collections::BTreeSet::new();
         for line in content.lines() {
             let line = line.trim();
-
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
-
-            let (key, value) = line.split_once('=').ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidData, "Invalid configuration entry")
-            })?;
-
-            if key.trim() != "calendar" || seen_calendar {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "Unknown or duplicate configuration key",
-                ));
+            let invalid =
+                || io::Error::new(io::ErrorKind::InvalidData, "Invalid configuration entry");
+            let (key, value) = line.split_once('=').ok_or_else(invalid)?;
+            let key = key.trim();
+            if !seen.insert(key) {
+                return Err(invalid());
             }
-
-            let value = value.trim();
-
             let value = value
+                .trim()
                 .strip_prefix('"')
                 .and_then(|v| v.strip_suffix('"'))
-                .ok_or_else(|| {
-                    io::Error::new(io::ErrorKind::InvalidData, "Invalid calendar value")
-                })?;
-
-            config.calendar = parse_calendar(value).ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidData, "Unsupported calendar")
-            })?;
-
-            seen_calendar = true;
+                .ok_or_else(invalid)?;
+            config.set(key, value)?;
         }
-
         Ok(config)
     }
 

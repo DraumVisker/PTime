@@ -24,6 +24,9 @@ CONFIGURATION
     config show               Show saved configuration
     config path               Show configuration file path
     config set calendar NAME  Save default calendar
+    config set language LANG  Save en, fa or auto
+    config set digits TYPE    Save latin, persian or auto
+    config set week-start DAY Save monday, saturday, sunday or auto
     config reset              Restore factory defaults
 
 OPTIONS

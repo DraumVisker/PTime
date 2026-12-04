@@ -1,6 +1,6 @@
 [package]
 name = "ptime"
-version = "0.1.0-alpha.10"
+version = "0.1.0-alpha.11"
 edition = "2024"
 description = 'Persian Calendar and Historical Events Terminal Application'
 [dependencies]

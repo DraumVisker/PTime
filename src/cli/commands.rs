@@ -46,7 +46,12 @@ fn options(calendar: Calendar, args: &Arguments) -> Result<RenderOptions, String
         && !args.flag("--json")
         && std::env::var_os("NO_COLOR").is_none();
 
-    match args.value("--lang") {
+    let saved = Config::load().map_err(|error| error.to_string())?;
+    let default_language = match saved.language {
+        Some(Language::Persian) => "fa",
+        _ => "en",
+    };
+    match args.value("--lang").or(Some(default_language)) {
         None | Some("en") => {}
         Some("fa") => {
             options = options.persian();
@@ -56,7 +61,11 @@ fn options(calendar: Calendar, args: &Arguments) -> Result<RenderOptions, String
         }
     }
 
-    match args.value("--digits") {
+    let default_digits = saved.numerals.map(|value| match value {
+        Numerals::Latin => "latin",
+        Numerals::Persian => "persian",
+    });
+    match args.value("--digits").or(default_digits) {
         None => {}
         Some("latin") => options.numerals = Numerals::Latin,
         Some("persian") => options.numerals = Numerals::Persian,
@@ -65,7 +74,12 @@ fn options(calendar: Calendar, args: &Arguments) -> Result<RenderOptions, String
         }
     }
 
-    match args.value("--week-start") {
+    let default_week = saved.week_start.map(|value| match value {
+        WeekStart::Monday => "monday",
+        WeekStart::Saturday => "saturday",
+        WeekStart::Sunday => "sunday",
+    });
+    match args.value("--week-start").or(default_week) {
         None => {}
         Some("monday") => options.week_start = WeekStart::Monday,
         Some("saturday") => options.week_start = WeekStart::Saturday,
@@ -132,6 +146,13 @@ pub fn handle_config(args: &[String]) -> Result<(), String> {
             config.save().map_err(|error| error.to_string())?;
 
             println!("Default calendar saved: {}", calendar_name(calendar),);
+        }
+
+        ["set", key @ ("language" | "digits" | "week-start"), value] => {
+            let mut config = Config::load().map_err(|error| error.to_string())?;
+            config.set(key, value).map_err(|error| error.to_string())?;
+            config.save().map_err(|error| error.to_string())?;
+            println!("Saved {key}: {value}");
         }
 
         ["reset"] => {
