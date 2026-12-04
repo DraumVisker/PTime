@@ -201,9 +201,19 @@ fn dashboard(
     }
     .ok_or("Unable to render dashboard")?;
 
-    let events = ptime::renderer::royal::render_live_events(date, calendar, options);
-
-    let output = format!("{output}\n\n{events}");
+    let output = ptime::renderer::royal::fit_live_dashboard(
+        &output,
+        date,
+        calendar,
+        options,
+        snapshot,
+        columns,
+        if interactive {
+            size.rows.saturating_sub(1)
+        } else {
+            usize::MAX
+        },
+    );
 
     if interactive {
         let centered = center_dashboard(&output, size.columns, size.rows);

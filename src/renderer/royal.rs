@@ -528,3 +528,94 @@ pub fn render_live_events(date: &Date, calendar: Calendar, options: &RenderOptio
         .collect::<Vec<_>>()
         .join("\n")
 }
+
+/// Keep complete frames inside the available terminal height.
+#[allow(clippy::too_many_arguments)]
+pub fn fit_live_dashboard(
+    output: &str,
+    date: &Date,
+    calendar: Calendar,
+    options: &RenderOptions,
+    snapshot: Option<&TodaySnapshot>,
+    columns: usize,
+    rows: usize,
+) -> String {
+    let width = output.lines().map(visible_width).max().unwrap_or(0);
+    let lines = super::events::event_lines(date, calendar, options.language == Language::Persian)
+        .iter()
+        .map(|line| display_text(line))
+        .collect::<Vec<_>>();
+    if width >= 40 && width <= columns && lines.iter().all(|line| visible_width(line) <= width - 2)
+    {
+        let panel = boxed_panel(
+            localized("Events & Holidays", "مناسبت‌ها", options),
+            &lines,
+            width,
+            options.colors,
+        );
+        let full = if let Some((body, footer)) = output.rsplit_once("Persian Calendar & History") {
+            format!(
+                "{}\n{panel}\nPersian Calendar & History{footer}",
+                body.trim_end()
+            )
+        } else {
+            format!("{output}\n{panel}")
+        };
+        if full.lines().count() <= rows {
+            return full;
+        }
+    }
+
+    let mut compact = vec!["P T I M E (Persian Time)".to_owned()];
+    for target in [
+        Calendar::SolarHijri,
+        Calendar::Imperial,
+        Calendar::Gregorian,
+    ] {
+        let value = match snapshot {
+            Some(s) => Some(Date {
+                year: s.date(target).year,
+                month: s.date(target).month,
+                day: s.date(target).day,
+            }),
+            None => convert(date, calendar, target),
+        };
+        if let Some(value) = value {
+            compact.push(display_text(calendar_name(target, options.language)));
+            let clock = snapshot
+                .map(|s| format_number(s.clock(target).format(), options.numerals))
+                .unwrap_or_default();
+            compact.push(format!(
+                "{}  {}",
+                format_date(&value, options.numerals),
+                clock
+            ));
+            if let Some(p) = crate::YearProgress::calculate(&value, target) {
+                compact.push(format!(
+                    "{} / {} | {}: {}",
+                    format_number(p.elapsed, options.numerals),
+                    format_number(p.total, options.numerals),
+                    display_text(localized("Remaining", "باقی‌مانده", options)),
+                    format_number(p.remaining, options.numerals)
+                ));
+            }
+        }
+    }
+    compact.extend(lines);
+    compact
+        .into_iter()
+        .flat_map(|line| {
+            let chars: Vec<char> = line.chars().collect();
+            if chars.is_empty() {
+                vec![String::new()]
+            } else {
+                chars
+                    .chunks(columns.max(1))
+                    .map(|chunk| chunk.iter().collect::<String>())
+                    .collect()
+            }
+        })
+        .take(rows)
+        .collect::<Vec<_>>()
+        .join("\n")
+}

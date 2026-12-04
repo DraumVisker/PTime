@@ -1,4 +1,5 @@
 use ptime::events::{events_on, holidays_on, upcoming_events};
+use ptime::renderer::rtl::display_text;
 use ptime::{Calendar, Date};
 
 use serde_json::json;
@@ -68,25 +69,25 @@ pub fn show_events(
         "Events & Holidays"
     };
 
-    println!("{title}");
+    println!("{}", display_text(title));
     println!("{}", localize(&date_string(date), persian));
     println!("{}", "─".repeat(40));
 
     if events.is_empty() && holidays.is_empty() {
         println!(
             "{}",
-            if persian {
+            display_text(if persian {
                 "مناسبتی در کاتالوگ ثبت نشده است."
             } else {
                 "No recorded events."
-            }
+            })
         );
     }
 
     for event in events {
         if persian {
-            println!("◆ {}", event.name_fa);
-            println!("  {}", event.description_fa);
+            println!("◆ {}", display_text(event.name_fa));
+            println!("  {}", display_text(event.description_fa));
         } else {
             println!("◆ {}", event.name_en);
             println!("  {}", event.description_en);
@@ -95,7 +96,10 @@ pub fn show_events(
 
     for holiday in holidays {
         if persian {
-            println!("★ تعطیل رسمی: {}", holiday.name_fa);
+            println!(
+                "★ {}",
+                display_text(&format!("تعطیل رسمی: {}", holiday.name_fa))
+            );
         } else {
             println!("★ Public holiday: {}", holiday.name_en);
         }
@@ -154,11 +158,11 @@ pub fn show_upcoming(
 
     println!(
         "{}",
-        if persian {
+        display_text(if persian {
             "مناسبت‌های پیش رو"
         } else {
             "Upcoming Events"
-        }
+        })
     );
 
     println!("{}", "─".repeat(40));
@@ -169,7 +173,7 @@ pub fn show_upcoming(
         let date = localize(&date_string(&entry.date), persian);
 
         if persian {
-            println!("\n{date} | {offset} روز دیگر");
+            println!("\n{date} | {offset} {}", display_text("روز دیگر"));
         } else {
             println!("\n{date} | In {offset} days");
         }
@@ -177,22 +181,22 @@ pub fn show_upcoming(
         for event in entry.events {
             println!(
                 "  ◆ {}",
-                if persian {
+                display_text(if persian {
                     event.name_fa
                 } else {
                     event.name_en
-                }
+                })
             );
         }
 
         for holiday in entry.holidays {
             println!(
                 "  ★ {}",
-                if persian {
+                display_text(if persian {
                     holiday.name_fa
                 } else {
                     holiday.name_en
-                }
+                })
             );
         }
     }
@@ -232,15 +236,25 @@ pub fn show_search(
             serde_json::to_string_pretty(&rows).map_err(|error| error.to_string())?
         );
     } else {
+        if events.is_empty() {
+            println!(
+                "{}",
+                display_text(if persian {
+                    "نتیجه‌ای یافت نشد"
+                } else {
+                    "No results"
+                })
+            );
+        }
         for event in events {
             println!(
                 "{} — {}",
                 event.id,
-                if persian {
+                display_text(if persian {
                     event.name_fa
                 } else {
                     event.name_en
-                }
+                })
             );
         }
     }

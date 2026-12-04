@@ -53,7 +53,9 @@ pub fn run(mut calendar: Calendar, mut options: RenderOptions) -> Result<(), Str
     let _guard = TerminalGuard::enter()?;
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        let mut input = io::stdin().lock();
+        let Ok(mut input) = std::fs::File::open("/dev/tty") else {
+            return;
+        };
         let mut byte = [0];
         while input.read_exact(&mut byte).is_ok() {
             if tx.send(byte[0]).is_err() {
@@ -72,15 +74,30 @@ pub fn run(mut calendar: Calendar, mut options: RenderOptions) -> Result<(), Str
             render_today_snapshot(&snapshot, calendar, &options, size.columns)
         }
         .ok_or("Unable to render calendar")?;
-        let output =
-            format!("{output}\n\nh/l day | j/k month | c calendar | t today | q/Ctrl+C quit");
+        let output = ptime::renderer::royal::fit_live_dashboard(
+            &output,
+            date,
+            calendar,
+            &options,
+            if selected.is_none() {
+                Some(&snapshot)
+            } else {
+                None
+            },
+            size.columns,
+            size.rows.saturating_sub(2),
+        );
+        let output = format!("{output}\nh/l day | j/k month | c calendar | t today | q quit");
         print!(
             "\x1b[H\x1b[2J{}",
             center_dashboard(&output, size.columns, size.rows)
         );
         io::stdout().flush().map_err(|e| e.to_string())?;
         match rx.recv_timeout(Duration::from_secs(1)) {
-            Ok(b'q' | 3) | Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
+            Ok(b'q' | 3) => return Ok(()),
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                return Err("Terminal input disconnected".to_owned());
+            }
             Ok(b't') => selected = None,
             Ok(b'c') => {
                 let next = match calendar {
