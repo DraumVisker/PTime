@@ -310,6 +310,10 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
         );
     }
 
+    if let ["equinox", year] = parts.as_slice() {
+        return super::final_commands::equinox(args, year);
+    }
+
     let common = ["--calendar", "--lang", "--digits", "--week-start"];
 
     if parts.as_slice() == ["tui"] {

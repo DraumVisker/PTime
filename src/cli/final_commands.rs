@@ -1,4 +1,4 @@
-use super::parser::Arguments;
+use super::parser::{Arguments, number};
 use serde_json::json;
 
 pub fn history(args: &Arguments, query: &str, persian: bool) -> Result<(), String> {
@@ -43,6 +43,28 @@ pub fn history(args: &Arguments, query: &str, persian: bool) -> Result<(), Strin
                 name
             );
         }
+    }
+    Ok(())
+}
+
+pub fn equinox(args: &Arguments, year: &str) -> Result<(), String> {
+    args.validate_options(&[], &["--json"])?;
+    let year = number::<i32>(year)?;
+    let utc =
+        ptime::astronomy::march_equinox(year).ok_or("Supported Gregorian years: 2005–2050")?;
+    let tehran = utc.with_timezone(&chrono_tz::Asia::Tehran);
+    let value = json!({"gregorian_year":year,"utc":utc.to_rfc3339(),"tehran":tehran.to_rfc3339(),"estimated":true,"method":"Meeus chapter 27; NASA Delta T"});
+    if args.flag("--json") {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "Estimated March equinox\nUTC: {}\nAsia/Tehran: {}",
+            utc.format("%Y/%m/%d %H:%M"),
+            tehran.format("%Y/%m/%d %H:%M")
+        );
     }
     Ok(())
 }

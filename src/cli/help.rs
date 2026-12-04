@@ -21,6 +21,7 @@ COMMANDS
     subtract DATE             Subtract date units
     events [DATE]             Show recorded events and holidays
     history [QUERY]           Browse selected Iranian historical chronology
+    equinox YEAR              Estimate March equinox (Gregorian 2005–2050)
     search QUERY              Search events (--category NAME)
     upcoming                  Show upcoming events (--days N)
     diff DATE DATE            Calculate signed day difference
