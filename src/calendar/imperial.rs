@@ -3,11 +3,9 @@ use crate::calendar::solar_hijri;
 
 pub const YEAR_OFFSET: i32 = 1180;
 
-pub const MIN_YEAR: i32 =
-    solar_hijri::MIN_YEAR + YEAR_OFFSET;
+pub const MIN_YEAR: i32 = solar_hijri::MIN_YEAR + YEAR_OFFSET;
 
-pub const MAX_YEAR: i32 =
-    solar_hijri::MAX_YEAR + YEAR_OFFSET;
+pub const MAX_YEAR: i32 = solar_hijri::MAX_YEAR + YEAR_OFFSET;
 
 pub fn is_supported_year(year: i32) -> bool {
     (MIN_YEAR..=MAX_YEAR).contains(&year)

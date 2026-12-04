@@ -2,11 +2,9 @@ use crate::calendar::date::Date;
 use crate::calendar::{imperial, solar_hijri};
 
 use imperial::{
-    MAX_YEAR, MIN_YEAR, YEAR_OFFSET,
-    day_of_year, days_in_month, days_in_year,
-    from_solar_hijri, from_solar_hijri_year,
-    is_leap_year, is_supported_year, is_valid_date,
-    to_solar_hijri, to_solar_hijri_year,
+    MAX_YEAR, MIN_YEAR, YEAR_OFFSET, day_of_year, days_in_month, days_in_year, from_solar_hijri,
+    from_solar_hijri_year, is_leap_year, is_supported_year, is_valid_date, to_solar_hijri,
+    to_solar_hijri_year,
 };
 
 #[test]
@@ -18,24 +16,14 @@ fn test_year_offset() {
 
 #[test]
 fn test_supported_years() {
-    for year in [
-        MIN_YEAR, 2535, 2536, 2537,
-        2583, 2584, 2585, MAX_YEAR,
-    ] {
+    for year in [MIN_YEAR, 2535, 2536, 2537, 2583, 2584, 2585, MAX_YEAR] {
         assert!(is_supported_year(year));
     }
 }
 
 #[test]
 fn test_unsupported_years() {
-    for year in [
-        MIN_YEAR - 1,
-        MAX_YEAR + 1,
-        0,
-        -1,
-        i32::MIN,
-        i32::MAX,
-    ] {
+    for year in [MIN_YEAR - 1, MAX_YEAR + 1, 0, -1, i32::MIN, i32::MAX] {
         assert!(!is_supported_year(year));
     }
 }
@@ -49,15 +37,9 @@ fn test_to_solar_hijri_year() {
     assert_eq!(to_solar_hijri_year(2584), Some(1404));
     assert_eq!(to_solar_hijri_year(2585), Some(1405));
 
-    assert_eq!(
-        to_solar_hijri_year(MIN_YEAR),
-        Some(solar_hijri::MIN_YEAR)
-    );
+    assert_eq!(to_solar_hijri_year(MIN_YEAR), Some(solar_hijri::MIN_YEAR));
 
-    assert_eq!(
-        to_solar_hijri_year(MAX_YEAR),
-        Some(solar_hijri::MAX_YEAR)
-    );
+    assert_eq!(to_solar_hijri_year(MAX_YEAR), Some(solar_hijri::MAX_YEAR));
 }
 
 #[test]
@@ -69,15 +51,9 @@ fn test_from_solar_hijri_year() {
     assert_eq!(from_solar_hijri_year(1404), Some(2584));
     assert_eq!(from_solar_hijri_year(1405), Some(2585));
 
-    assert_eq!(
-        from_solar_hijri_year(solar_hijri::MIN_YEAR),
-        Some(MIN_YEAR)
-    );
+    assert_eq!(from_solar_hijri_year(solar_hijri::MIN_YEAR), Some(MIN_YEAR));
 
-    assert_eq!(
-        from_solar_hijri_year(solar_hijri::MAX_YEAR),
-        Some(MAX_YEAR)
-    );
+    assert_eq!(from_solar_hijri_year(solar_hijri::MAX_YEAR), Some(MAX_YEAR));
 }
 
 #[test]
@@ -94,38 +70,21 @@ fn test_year_conversion_out_of_range() {
     assert_eq!(to_solar_hijri_year(MIN_YEAR - 1), None);
     assert_eq!(to_solar_hijri_year(MAX_YEAR + 1), None);
 
-    assert_eq!(
-        from_solar_hijri_year(solar_hijri::MIN_YEAR - 1),
-        None
-    );
+    assert_eq!(from_solar_hijri_year(solar_hijri::MIN_YEAR - 1), None);
 
-    assert_eq!(
-        from_solar_hijri_year(solar_hijri::MAX_YEAR + 1),
-        None
-    );
+    assert_eq!(from_solar_hijri_year(solar_hijri::MAX_YEAR + 1), None);
 }
 
 #[test]
 fn test_known_leap_years() {
-    for year in [
-        2555, 2559, 2563, 2567,
-        2571, 2575, 2579, 2583, 2588,
-    ] {
-        assert_eq!(
-            is_leap_year(year),
-            Some(true),
-            "Expected leap year: {year}"
-        );
+    for year in [2555, 2559, 2563, 2567, 2571, 2575, 2579, 2583, 2588] {
+        assert_eq!(is_leap_year(year), Some(true), "Expected leap year: {year}");
     }
 }
 
 #[test]
 fn test_known_common_years() {
-    for year in [
-        2576, 2577, 2578, 2580,
-        2581, 2582, 2584, 2585,
-        2586, 2587,
-    ] {
+    for year in [2576, 2577, 2578, 2580, 2581, 2582, 2584, 2585, 2586, 2587] {
         assert_eq!(
             is_leap_year(year),
             Some(false),
@@ -167,12 +126,7 @@ fn test_days_in_year() {
 
 #[test]
 fn test_calculations_out_of_range() {
-    for year in [
-        MIN_YEAR - 1,
-        MAX_YEAR + 1,
-        i32::MIN,
-        i32::MAX,
-    ] {
+    for year in [MIN_YEAR - 1, MAX_YEAR + 1, i32::MIN, i32::MAX] {
         assert_eq!(is_leap_year(year), None);
         assert_eq!(days_in_year(year), None);
 
@@ -234,8 +188,7 @@ fn test_to_solar_hijri_date() {
         day: 13,
     };
 
-    let solar_date =
-        to_solar_hijri(&imperial_date).unwrap();
+    let solar_date = to_solar_hijri(&imperial_date).unwrap();
 
     assert_eq!(solar_date.year, 1405);
     assert_eq!(solar_date.month, 9);
@@ -258,8 +211,7 @@ fn test_from_solar_hijri_date() {
         day: 30,
     };
 
-    let imperial_date =
-        from_solar_hijri(&solar_date).unwrap();
+    let imperial_date = from_solar_hijri(&solar_date).unwrap();
 
     assert_eq!(imperial_date.year, 2583);
     assert_eq!(imperial_date.month, 12);
@@ -298,37 +250,23 @@ fn test_day_of_year() {
 #[test]
 fn test_all_supported_years_consistency() {
     for year in MIN_YEAR..=MAX_YEAR {
-        let solar_year =
-            to_solar_hijri_year(year).unwrap();
+        let solar_year = to_solar_hijri_year(year).unwrap();
 
-        assert_eq!(
-            from_solar_hijri_year(solar_year),
-            Some(year)
-        );
+        assert_eq!(from_solar_hijri_year(solar_year), Some(year));
 
-        assert_eq!(
-            is_leap_year(year),
-            solar_hijri::is_leap_year(solar_year)
-        );
+        assert_eq!(is_leap_year(year), solar_hijri::is_leap_year(solar_year));
 
-        assert_eq!(
-            days_in_year(year),
-            solar_hijri::days_in_year(solar_year)
-        );
+        assert_eq!(days_in_year(year), solar_hijri::days_in_year(solar_year));
 
         let mut total: u16 = 0;
 
         for month in 1..=12 {
             assert_eq!(
                 days_in_month(year, month),
-                solar_hijri::days_in_month(
-                    solar_year, month
-                )
+                solar_hijri::days_in_month(solar_year, month)
             );
 
-            total += u16::from(
-                days_in_month(year, month).unwrap()
-            );
+            total += u16::from(days_in_month(year, month).unwrap());
         }
 
         assert_eq!(Some(total), days_in_year(year));
@@ -337,24 +275,18 @@ fn test_all_supported_years_consistency() {
 
 #[test]
 fn test_date_round_trip_and_sequence() {
-    for year in [
-        MIN_YEAR, 2535, 2536, 2537,
-        2579, 2583, 2585, 2588, MAX_YEAR,
-    ] {
+    for year in [MIN_YEAR, 2535, 2536, 2537, 2579, 2583, 2585, 2588, MAX_YEAR] {
         let mut ordinal: u16 = 1;
 
         for month in 1..=12 {
-            let max_days =
-                days_in_month(year, month).unwrap();
+            let max_days = days_in_month(year, month).unwrap();
 
             for day in 1..=max_days {
                 let original = Date { year, month, day };
 
-                let solar_date =
-                    to_solar_hijri(&original).unwrap();
+                let solar_date = to_solar_hijri(&original).unwrap();
 
-                let restored =
-                    from_solar_hijri(&solar_date).unwrap();
+                let restored = from_solar_hijri(&solar_date).unwrap();
 
                 assert_eq!(restored.year, original.year);
                 assert_eq!(restored.month, original.month);
@@ -362,10 +294,7 @@ fn test_date_round_trip_and_sequence() {
 
                 assert!(is_valid_date(&original));
 
-                assert_eq!(
-                    day_of_year(&original),
-                    Some(ordinal)
-                );
+                assert_eq!(day_of_year(&original), Some(ordinal));
 
                 assert_eq!(
                     day_of_year(&original),
@@ -376,9 +305,6 @@ fn test_date_round_trip_and_sequence() {
             }
         }
 
-        assert_eq!(
-            Some(ordinal - 1),
-            days_in_year(year)
-        );
+        assert_eq!(Some(ordinal - 1), days_in_year(year));
     }
 }
