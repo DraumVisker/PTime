@@ -1,12 +1,15 @@
 pub const RESET: &str = "\x1b[0m";
 pub const BOLD: &str = "\x1b[1m";
-pub const RED: &str = "\x1b[31m";
-pub const GREEN: &str = "\x1b[32m";
-pub const YELLOW: &str = "\x1b[33m";
-pub const CYAN: &str = "\x1b[36m";
+
+pub const GOLD: &str = "\x1b[38;2;217;185;107m";
+pub const GREEN: &str = "\x1b[38;2;100;201;154m";
+pub const CYAN: &str = "\x1b[38;2;116;190;207m";
+pub const RED: &str = "\x1b[38;2;230;124;118m";
+pub const YELLOW: &str = "\x1b[38;2;227;201;120m";
+pub const IVORY: &str = "\x1b[38;2;220;228;223m";
 pub const DIM: &str = "\x1b[2m";
-pub const GOLD: &str = "\x1b[38;5;220m";
-pub const HIGHLIGHT: &str = "\x1b[1;30;43m";
+
+pub const HIGHLIGHT: &str = "\x1b[1;38;2;17;23;21;48;2;217;185;107m";
 
 pub fn paint(text: &str, style: &str, enabled: bool) -> String {
     if enabled {
