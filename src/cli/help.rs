@@ -20,6 +20,7 @@ COMMANDS
     add DATE                  Add days, weeks, months or years
     subtract DATE             Subtract date units
     events [DATE]             Show recorded events and holidays
+    history [QUERY]           Browse selected Iranian historical chronology
     search QUERY              Search events (--category NAME)
     upcoming                  Show upcoming events (--days N)
     diff DATE DATE            Calculate signed day difference

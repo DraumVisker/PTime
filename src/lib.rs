@@ -34,3 +34,5 @@ pub use events::{
 };
 
 pub use events::search_events;
+
+pub mod history;

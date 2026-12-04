@@ -37,3 +37,5 @@ mod events;
 mod tui;
 
 mod personal;
+
+mod final_commands;

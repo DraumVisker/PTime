@@ -16,6 +16,14 @@ const HISTORICAL_SOURCE: &str = "https://wikileaks.org/plusd/cables/1975TEHRAN11
 // Selected civil holidays only, not a complete legal calendar.
 pub static HOLIDAYS: &[Holiday] = &[
     Holiday {
+        year: 1355,
+        month: 8,
+        day: 4,
+        name_en: "Birthday of the Shahanshah (1976)",
+        name_fa: "زادروز شاهنشاه (۱۳۵۵)",
+        source: "https://wikileaks.org/plusd/cables/1976TEHRAN10247_b.html",
+    },
+    Holiday {
         year: 1405,
         month: 1,
         day: 1,

@@ -298,6 +298,18 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
         );
     }
 
+    if let ["history", rest @ ..] = parts.as_slice() {
+        if rest.len() > 1 {
+            return Err("Usage: ptime history [QUERY]".into());
+        }
+        let opts = options(Calendar::SolarHijri, args)?;
+        return super::final_commands::history(
+            args,
+            rest.first().copied().unwrap_or(""),
+            opts.language == Language::Persian,
+        );
+    }
+
     let common = ["--calendar", "--lang", "--digits", "--week-start"];
 
     if parts.as_slice() == ["tui"] {
