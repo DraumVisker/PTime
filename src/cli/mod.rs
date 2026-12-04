@@ -35,3 +35,5 @@ mod live;
 mod events;
 
 mod tui;
+
+mod personal;

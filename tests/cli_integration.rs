@@ -341,3 +341,14 @@ fn tui_rejects_noninteractive_input() {
     let env = Environment::new();
     assert!(!env.run(&["tui"]).status.success());
 }
+
+#[test]
+fn personal_events_round_trip() {
+    let env = Environment::new();
+    env.success(&["personal", "add", "1405/09/30", "Test event"]);
+    let result = env.success(&["personal", "list", "--json"]);
+    let rows: serde_json::Value = serde_json::from_str(&result).unwrap();
+    assert_eq!(rows[0]["title"], "Test event");
+    env.success(&["personal", "remove", "1"]);
+    assert_eq!(env.success(&["personal", "list", "--json"]).trim(), "[]");
+}

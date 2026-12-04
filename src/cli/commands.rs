@@ -296,6 +296,14 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
         return super::tui::run(calendar, options(calendar, args)?);
     }
 
+    if let ["personal", rest @ ..] = parts.as_slice() {
+        args.validate_options(&["--calendar"], &["--json"])?;
+        if args.flag("--json") && rest != ["list"] {
+            return Err("JSON is supported for personal list only".into());
+        }
+        return super::personal::run(rest, selected_calendar(args)?, args.flag("--json"));
+    }
+
     let flags = ["--json", "--utc", "--no-color"];
 
     match parts.as_slice() {

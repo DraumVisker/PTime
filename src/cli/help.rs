@@ -7,6 +7,9 @@ USAGE
     ptime [COMMAND] [OPTIONS]
 
 COMMANDS
+    personal list             List local personal events
+    personal add DATE TITLE   Save a local event
+    personal remove ID        Remove a local event
     tui                       Interactive calendar navigation
     today                     Show live calendar dashboard
     month [YEAR MONTH]        Show a monthly calendar
