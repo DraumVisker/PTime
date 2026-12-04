@@ -7,6 +7,7 @@ USAGE
     ptime [COMMAND] [OPTIONS]
 
 COMMANDS
+    tui                       Interactive calendar navigation
     today                     Show live calendar dashboard
     month [YEAR MONTH]        Show a monthly calendar
     year [YEAR]               Show a yearly calendar

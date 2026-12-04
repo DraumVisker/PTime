@@ -335,3 +335,9 @@ fn cli_events_json() {
     assert_eq!(value["events"][0]["id"], "yalda");
     assert_eq!(value["calendar"], "solar");
 }
+
+#[test]
+fn tui_rejects_noninteractive_input() {
+    let env = Environment::new();
+    assert!(!env.run(&["tui"]).status.success());
+}

@@ -33,3 +33,5 @@ pub fn run() -> Result<(), String> {
 mod live;
 
 mod events;
+
+mod tui;

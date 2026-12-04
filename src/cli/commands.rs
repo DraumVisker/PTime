@@ -290,6 +290,12 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
 
     let common = ["--calendar", "--lang", "--digits", "--week-start"];
 
+    if parts.as_slice() == ["tui"] {
+        args.validate_options(&common, &["--no-color"])?;
+        let calendar = selected_calendar(args)?;
+        return super::tui::run(calendar, options(calendar, args)?);
+    }
+
     let flags = ["--json", "--utc", "--no-color"];
 
     match parts.as_slice() {
