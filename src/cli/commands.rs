@@ -257,6 +257,17 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
     let flags = ["--json", "--utc", "--no-color"];
 
     match parts.as_slice() {
+        ["events"] | ["events", _] => {
+            args.validate_options(&common, &["--json", "--utc", "--no-color"])?;
+        }
+
+        ["upcoming"] => {
+            let mut allowed = common.to_vec();
+            allowed.push("--days");
+
+            args.validate_options(&allowed, &["--json", "--utc", "--no-color"])?;
+        }
+
         ["add" | "subtract", _] => {
             args.validate_options(
                 &[
@@ -291,6 +302,43 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
     let options = options(calendar, args)?;
 
     match parts.as_slice() {
+        ["events"] | ["events", _] => {
+            let date = if let Some(value) = parts.get(1) {
+                super::parser::parse_date(value)?
+            } else {
+                today(calendar, args)?
+            };
+
+            if !calc::is_valid_date(&date, calendar) {
+                return Err("Invalid date".to_owned());
+            }
+
+            super::events::show_events(
+                &date,
+                calendar,
+                options.language == Language::Persian,
+                args.flag("--json"),
+            )
+        }
+
+        ["upcoming"] => {
+            let days = args
+                .value("--days")
+                .unwrap_or("30")
+                .parse::<u32>()
+                .map_err(|_| "Invalid number of days")?;
+
+            let date = today(calendar, args)?;
+
+            super::events::show_upcoming(
+                &date,
+                calendar,
+                days,
+                options.language == Language::Persian,
+                args.flag("--json"),
+            )
+        }
+
         [] | ["today"] => {
             let render = || {
                 if args.flag("--utc") {

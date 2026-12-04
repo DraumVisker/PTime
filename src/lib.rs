@@ -25,3 +25,10 @@ pub use calendar::timezone::{TodaySnapshot, date_at, timezone_name, today};
 pub use calendar::timezone::{ClockTime, clock_at};
 
 pub use calendar::progress::YearProgress;
+
+pub mod events;
+
+pub use events::{
+    DailyEvents, Event, EventCategory, EventRule, Holiday, events_on, holidays_on, upcoming_events,
+    upcoming_today,
+};

@@ -16,3 +16,5 @@ mod renderer_tests;
 mod layout_tests;
 
 pub mod rtl;
+
+pub mod events;
