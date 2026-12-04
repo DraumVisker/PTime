@@ -180,6 +180,10 @@ fn dashboard(
     }
     .ok_or("Unable to render dashboard")?;
 
+    let events = ptime::renderer::royal::render_live_events(date, calendar, options);
+
+    let output = format!("{output}\n\n{events}");
+
     if interactive {
         let centered = center_dashboard(&output, size.columns, size.rows);
 

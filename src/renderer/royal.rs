@@ -518,3 +518,11 @@ pub fn render_today_snapshot(
         Some(snapshot),
     )
 }
+
+pub fn render_live_events(date: &Date, calendar: Calendar, options: &RenderOptions) -> String {
+    super::events::event_lines(date, calendar, options.language == Language::Persian)
+        .iter()
+        .map(|line| display_text(line))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
