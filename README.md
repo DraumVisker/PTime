@@ -6,7 +6,7 @@
 
 *Inside Your Terminal.*
 
-[![Release](https://img.shields.io/github/v/release/DraumVisker/PTime?include_prereleases)](https://github.com/DraumVisker/PTime/releases) [![CI](https://github.com/DraumVisker/PTime/actions/workflows/ci.yml/badge.svg)](https://github.com/DraumVisker/PTime/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Crates.io](https://img.shields.io/crates/v/persian-time)](https://crates.io/crates/persian-time)
+[![Release](https://img.shields.io/github/v/release/DraumVisker/PTime?include_prereleases)](https://github.com/DraumVisker/PTime/releases) [![CI](https://github.com/DraumVisker/PTime/actions/workflows/ci.yml/badge.svg)](https://github.com/DraumVisker/PTime/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Crates.io](https://img.shields.io/crates/v/persian-time?cacheSeconds=300)](https://crates.io/crates/persian-time)
 
 [English](README.md) · [فارسی](README.fa.md)
 
