@@ -665,7 +665,22 @@ pub fn fit_live_dashboard(
         ] {
             compact.push(display_text(message));
         }
-        return compact.join("\n");
+
+        compact.insert(1, String::new());
+        compact.push(String::new());
+        compact.push("Ctrl+C to exit".to_owned());
+
+        let width = compact
+            .iter()
+            .map(|line| crate::renderer::layout::visible_width(line))
+            .max()
+            .unwrap_or(0);
+
+        return compact
+            .iter()
+            .map(|line| crate::renderer::layout::center_text(line, width))
+            .collect::<Vec<_>>()
+            .join("\n");
     }
 
     for target in [
