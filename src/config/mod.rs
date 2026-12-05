@@ -8,6 +8,12 @@ use crate::calendar::converter::Calendar;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Config {
     pub calendar: Calendar,
+    pub theme: Option<crate::renderer::colors::Theme>,
+    pub layout: Option<bool>,
+    pub refresh: Option<u64>,
+    pub show_events: Option<bool>,
+    pub show_progress: Option<bool>,
+    pub show_clock: Option<bool>,
     pub language: Option<crate::renderer::language::Language>,
     pub numerals: Option<crate::renderer::language::Numerals>,
     pub week_start: Option<crate::renderer::language::WeekStart>,
@@ -17,6 +23,12 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             calendar: Calendar::SolarHijri,
+            theme: None,
+            layout: None,
+            refresh: None,
+            show_events: None,
+            show_progress: None,
+            show_clock: None,
             language: None,
             numerals: None,
             week_start: None,
@@ -90,6 +102,31 @@ impl Config {
                 result.push_str(&format!("{key} = \"{value}\"\n"));
             }
         }
+        use crate::renderer::colors::Theme;
+        let boolean = |value: bool| if value { "true" } else { "false" };
+        for (key, value) in [
+            (
+                "theme",
+                self.theme.map(|v| match v {
+                    Theme::Royal => "royal",
+                    Theme::Dracula => "dracula",
+                }),
+            ),
+            (
+                "layout",
+                self.layout.map(|v| if v { "compact" } else { "royal" }),
+            ),
+            ("show-events", self.show_events.map(boolean)),
+            ("show-progress", self.show_progress.map(boolean)),
+            ("show-clock", self.show_clock.map(boolean)),
+        ] {
+            if let Some(value) = value {
+                result.push_str(&format!("{key} = \"{value}\"\n"));
+            }
+        }
+        if let Some(refresh) = self.refresh {
+            result.push_str(&format!("watch = \"{refresh}\"\n"));
+        }
         result
     }
 
@@ -101,7 +138,44 @@ impl Config {
                 "Unsupported configuration key or value",
             )
         };
+        let boolean = |v| match v {
+            "true" => Ok(Some(true)),
+            "false" => Ok(Some(false)),
+            "auto" => Ok(None),
+            _ => Err(invalid()),
+        };
         match key {
+            "theme" => {
+                self.theme = if value == "auto" {
+                    None
+                } else {
+                    Some(crate::renderer::colors::Theme::parse(value).ok_or_else(invalid)?)
+                }
+            }
+            "layout" => {
+                self.layout = match value {
+                    "auto" => None,
+                    "compact" => Some(true),
+                    "royal" => Some(false),
+                    _ => return Err(invalid()),
+                }
+            }
+            "watch" => {
+                self.refresh = if value == "auto" {
+                    None
+                } else {
+                    Some(
+                        value
+                            .parse::<u64>()
+                            .ok()
+                            .filter(|v| (1..=3600).contains(v))
+                            .ok_or_else(invalid)?,
+                    )
+                }
+            }
+            "show-events" => self.show_events = boolean(value)?,
+            "show-progress" => self.show_progress = boolean(value)?,
+            "show-clock" => self.show_clock = boolean(value)?,
             "calendar" => self.calendar = parse_calendar(value).ok_or_else(invalid)?,
             "language" => {
                 self.language = match value {

@@ -27,6 +27,17 @@ pub fn run() -> Result<(), String> {
         return Ok(());
     }
 
+    if let Some(format) = args.values.remove("--format") {
+        if args.flag("--json") {
+            return Err("Choose --format or --json, not both".into());
+        }
+        match format.as_str() {
+            "text" => {}
+            "json" => args.flags.push("--json".into()),
+            "csv" => return commands::export_today_csv(&args),
+            _ => return Err("Unsupported format: use text, json or csv".into()),
+        }
+    }
     use ptime::renderer::colors::{Theme, with_theme};
 
     let theme = match args.values.remove("--theme") {
@@ -39,7 +50,19 @@ pub fn run() -> Result<(), String> {
             }
             Theme::parse(&value).ok_or_else(|| format!("Unsupported theme: {value}"))?
         }
-        None => Theme::Royal,
+        None => {
+            if matches!(
+                args.positional.first().map(String::as_str),
+                None | Some("today" | "tui" | "month" | "year" | "info")
+            ) {
+                ptime::config::Config::load()
+                    .map_err(|error| error.to_string())?
+                    .theme
+                    .unwrap_or(Theme::Royal)
+            } else {
+                Theme::Royal
+            }
+        }
     };
     with_theme(theme, || commands::execute(&args))
 }

@@ -25,9 +25,9 @@ impl Arguments {
             };
 
             match argument.as_str() {
-                "--theme" | "--layout" | "--watch" | "--calendar" | "--lang" | "--digits"
-                | "--week-start" | "--from" | "--to" | "--category" | "--days" | "--weeks"
-                | "--months" | "--years" => {
+                "--theme" | "--format" | "--layout" | "--watch" | "--calendar" | "--lang"
+                | "--digits" | "--week-start" | "--from" | "--to" | "--category" | "--days"
+                | "--weeks" | "--months" | "--years" => {
                     let value = iter
                         .next()
                         .ok_or_else(|| format!("Missing value for {argument}"))?;

@@ -89,11 +89,12 @@ fn options(calendar: Calendar, args: &Arguments) -> Result<RenderOptions, String
         }
     }
 
-    options.show_events = !args.flag("--no-events");
-    options.show_progress = !args.flag("--no-progress");
-    options.show_clock = !args.flag("--no-clock");
+    options.show_events = !args.flag("--no-events") && saved.show_events.unwrap_or(true);
+    options.show_progress = !args.flag("--no-progress") && saved.show_progress.unwrap_or(true);
+    options.show_clock = !args.flag("--no-clock") && saved.show_clock.unwrap_or(true);
     options.compact = match args.value("--layout") {
-        None | Some("royal") => false,
+        None => saved.layout.unwrap_or(false),
+        Some("royal") => false,
         Some("compact") => true,
         Some(value) => return Err(format!("Unsupported layout: {value}")),
     };
@@ -156,7 +157,12 @@ pub fn handle_config(args: &[String]) -> Result<(), String> {
             println!("Default calendar saved: {}", calendar_name(calendar),);
         }
 
-        ["set", key @ ("language" | "digits" | "week-start"), value] => {
+        [
+            "set",
+            key @ ("language" | "digits" | "week-start" | "theme" | "layout" | "watch"
+            | "show-events" | "show-progress" | "show-clock"),
+            value,
+        ] => {
             let mut config = Config::load().map_err(|error| error.to_string())?;
             config.set(key, value).map_err(|error| error.to_string())?;
             config.save().map_err(|error| error.to_string())?;
@@ -449,7 +455,13 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
         }
 
         [] | ["today"] => {
-            let refresh = parser::number::<u64>(args.value("--watch").unwrap_or("1"))?;
+            let refresh = match args.value("--watch") {
+                Some(value) => parser::number::<u64>(value)?,
+                None => Config::load()
+                    .map_err(|error| error.to_string())?
+                    .refresh
+                    .unwrap_or(1),
+            };
             if !(1..=3600).contains(&refresh) {
                 return Err("Refresh interval must be 1..=3600 seconds".into());
             }
@@ -613,4 +625,40 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
 
         _ => Err("Invalid arguments. Use ptime --help".to_owned()),
     }
+}
+
+pub fn export_today_csv(args: &Arguments) -> Result<(), String> {
+    if !args.positional.is_empty() && args.positional != ["today"] {
+        return Err("CSV is currently supported only for today".into());
+    }
+    args.validate_options(&[], &["--once", "--no-color"])?;
+    let snapshot = ptime::TodaySnapshot::now().ok_or("Time unavailable")?;
+    let mut output = String::from(
+        "calendar,date,time,timezone,day_of_year,days_in_year,days_remaining,year_progress\n",
+    );
+    for calendar in [
+        Calendar::SolarHijri,
+        Calendar::Imperial,
+        Calendar::Gregorian,
+    ] {
+        let date = snapshot.date(calendar);
+        let progress = snapshot
+            .year_progress(calendar)
+            .ok_or("Progress unavailable")?;
+        output.push_str(&format!(
+            "{},{:04}-{:02}-{:02},{},{},{},{},{},{:.2}\n",
+            calendar_name(calendar),
+            date.year,
+            date.month,
+            date.day,
+            snapshot.clock(calendar).format(),
+            ptime::timezone_name(calendar),
+            progress.elapsed,
+            progress.total,
+            progress.remaining,
+            progress.percentage
+        ));
+    }
+    print!("{output}");
+    Ok(())
 }

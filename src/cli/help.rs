@@ -33,6 +33,12 @@ CONFIGURATION
     config set language LANG  Save en, fa or auto
     config set digits TYPE    Save latin, persian or auto
     config set week-start DAY Save monday, saturday, sunday or auto
+    config set theme NAME     Save royal, dracula or auto
+    config set layout NAME    Save royal, compact or auto
+    config set watch N        Save refresh seconds (1..3600) or auto
+    config set show-events BOOL   true, false or auto
+    config set show-progress BOOL true, false or auto
+    config set show-clock BOOL    true, false or auto
     config reset              Restore factory defaults
 
 OPTIONS
@@ -54,6 +60,7 @@ OPTIONS
     --no-progress             Hide annual progress
     --no-clock                Hide dashboard clocks
     --once                    Display once and exit
+    --format NAME             text, json or csv (CSV: today only)
     --json                    Machine-readable output
     --utc                     Use UTC for today's date
     --theme NAME              royal, dracula (visual commands)
