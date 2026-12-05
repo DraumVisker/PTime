@@ -665,7 +665,7 @@ pub fn fit_live_dashboard(
         ] {
             compact.push(display_text(message));
         }
-        compact.push(String::new());
+        return compact.join("\n");
     }
 
     for target in [
