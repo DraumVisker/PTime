@@ -645,6 +645,29 @@ pub fn fit_live_dashboard(
     }
 
     let mut compact = vec!["P T I M E (Persian Time)".to_owned()];
+    if !options.compact {
+        for message in [
+            localized(
+                "Insufficient terminal space",
+                "فضای ترمینال کافی نیست",
+                options,
+            ),
+            localized(
+                "Reduce font size or enlarge the window.",
+                "فونت را کوچک‌تر کنید یا پنجره را بزرگ‌تر کنید.",
+                options,
+            ),
+            localized(
+                "Royal dashboard will restore automatically.",
+                "داشبورد به صورت خودکار بازمی‌گردد.",
+                options,
+            ),
+        ] {
+            compact.push(display_text(message));
+        }
+        compact.push(String::new());
+    }
+
     for target in [
         Calendar::SolarHijri,
         Calendar::Imperial,
