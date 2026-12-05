@@ -565,9 +565,24 @@ pub fn fit_live_dashboard(
         true
     }
 
+    let mut inside_information = false;
+
     let tight = output
         .lines()
-        .filter(|line| !padding_row(line))
+        .filter(|line| {
+            let border_count = line.matches('│').count();
+
+            if border_count >= 4 {
+                inside_information = true;
+            }
+
+            if line.contains('└') && line.contains('┘') {
+                inside_information = false;
+                return true;
+            }
+
+            inside_information || !padding_row(line)
+        })
         .collect::<Vec<_>>()
         .join("\n");
     if width >= 40 && width <= columns {
