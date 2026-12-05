@@ -52,7 +52,9 @@ pub fn run(parts: &[&str], calendar: Calendar, json_output: bool) -> Result<(), 
             if json_output {
                 println!(
                     "{}",
-                    serde_json::to_string_pretty(&rows).map_err(|e| e.to_string())?
+                    super::export::reformat(
+                        &serde_json::to_string_pretty(&rows).map_err(|e| e.to_string())?
+                    )?
                 );
             } else {
                 for row in rows {

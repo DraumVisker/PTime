@@ -34,8 +34,21 @@ pub fn run() -> Result<(), String> {
         match format.as_str() {
             "text" => {}
             "json" => args.flags.push("--json".into()),
-            "csv" => return commands::export_today_csv(&args),
-            _ => return Err("Unsupported format: use text, json or csv".into()),
+            "csv" if args.positional.is_empty() || args.positional == ["today"] => {
+                return commands::export_today_csv(&args);
+            }
+            name => {
+                if name == "ics"
+                    && !matches!(
+                        args.positional.first().map(String::as_str),
+                        Some("events" | "upcoming")
+                    )
+                {
+                    return Err("ICS supports events and upcoming only".into());
+                }
+                export::set(name)?;
+                args.flags.push("--json".into());
+            }
         }
     }
     use ptime::renderer::colors::{Theme, with_theme};
@@ -76,3 +89,5 @@ mod tui;
 mod personal;
 
 mod final_commands;
+
+mod export;

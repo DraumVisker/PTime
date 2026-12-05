@@ -8,7 +8,9 @@ pub fn history(args: &Arguments, query: &str, persian: bool) -> Result<(), Strin
         let values: Vec<_> = records.iter().map(|r| json!({"id":r.id,"year":r.year.abs(),"year_era":if r.year<0 {"BCE"} else {"CE"},"precision":"year","period":r.era,"name_en":r.name_en,"name_fa":r.name_fa,"source":r.source})).collect();
         println!(
             "{}",
-            serde_json::to_string_pretty(&values).map_err(|e| e.to_string())?
+            super::export::reformat(
+                &serde_json::to_string_pretty(&values).map_err(|e| e.to_string())?
+            )?
         );
     } else {
         if records.is_empty() {
@@ -57,7 +59,9 @@ pub fn equinox(args: &Arguments, year: &str) -> Result<(), String> {
     if args.flag("--json") {
         println!(
             "{}",
-            serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?
+            super::export::reformat(
+                &serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?
+            )?
         );
     } else {
         println!(

@@ -57,7 +57,9 @@ pub fn show_events(
 
         println!(
             "{}",
-            serde_json::to_string_pretty(&value).map_err(|error| error.to_string())?
+            super::export::reformat(
+                &serde_json::to_string_pretty(&value).map_err(|error| error.to_string())?
+            )?
         );
 
         return Ok(());
@@ -145,12 +147,14 @@ pub fn show_upcoming(
 
         println!(
             "{}",
-            serde_json::to_string_pretty(&json!({
-                "calendar": ptime::config::calendar_name(calendar),
-            "catalog_complete": false,
-                "days": result,
-            }))
-            .map_err(|error| error.to_string())?
+            super::export::reformat(
+                &serde_json::to_string_pretty(&json!({
+                    "calendar": ptime::config::calendar_name(calendar),
+                "catalog_complete": false,
+                    "days": result,
+                }))
+                .map_err(|error| error.to_string())?
+            )?
         );
 
         return Ok(());
@@ -233,7 +237,9 @@ pub fn show_search(
             .collect();
         println!(
             "{}",
-            serde_json::to_string_pretty(&rows).map_err(|error| error.to_string())?
+            super::export::reformat(
+                &serde_json::to_string_pretty(&rows).map_err(|error| error.to_string())?
+            )?
         );
     } else {
         if events.is_empty() {

@@ -14,6 +14,11 @@ pub fn detect_rtl_mode() -> RtlMode {
         _ => {}
     }
 
+    use std::io::IsTerminal;
+    if !std::io::stdout().is_terminal() {
+        return RtlMode::Native;
+    }
+
     let terminal = std::env::var("TERM")
         .unwrap_or_default()
         .to_ascii_lowercase();

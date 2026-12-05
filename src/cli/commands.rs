@@ -120,7 +120,9 @@ fn print_date(
     if args.flag("--json") {
         println!(
             "{}",
-            json::date_json(date, calendar).ok_or("Unable to serialize date")?
+            super::export::reformat(
+                &json::date_json(date, calendar).ok_or("Unable to serialize date")?
+            )?
         );
     } else {
         println!("{}", format_date(date, options.numerals));
@@ -195,7 +197,10 @@ fn dashboard(
         if let Some(snapshot) = snapshot {
             println!(
                 "{}",
-                json::snapshot_json(snapshot, calendar).ok_or("Unable to serialize snapshot")?
+                super::export::reformat(
+                    &json::snapshot_json(snapshot, calendar)
+                        .ok_or("Unable to serialize snapshot")?
+                )?
             );
 
             return Ok(());
@@ -579,10 +584,10 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
 
             if args.flag("--json") {
                 println!(
-                    "{{\"weekday\":\"{}\",\"iso_number\":{},\"iranian_number\":{}}}",
-                    weekday.name_en(),
-                    weekday.iso_number(),
-                    weekday.iranian_number(),
+                    "{}",
+                    super::export::serialize(
+                        &serde_json::json!({"weekday":weekday.name_en(),"iso_number":weekday.iso_number(),"iranian_number":weekday.iranian_number()})
+                    )?
                 );
             } else {
                 let name = match options.language {
@@ -590,7 +595,7 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
                     Language::Persian => weekday.name_fa(),
                 };
 
-                println!("{name}");
+                println!("{}", ptime::renderer::rtl::display_text(name));
             }
 
             Ok(())
@@ -612,7 +617,10 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
                 .ok_or("Unable to calculate date difference")?;
 
             if args.flag("--json") {
-                println!("{{\"days\":{days}}}");
+                println!(
+                    "{}",
+                    super::export::serialize(&serde_json::json!({"days":days}))?
+                );
             } else {
                 println!(
                     "{}",

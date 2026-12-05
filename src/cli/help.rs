@@ -60,7 +60,8 @@ OPTIONS
     --no-progress             Hide annual progress
     --no-clock                Hide dashboard clocks
     --once                    Display once and exit
-    --format NAME             text, json or csv (CSV: today only)
+    --format NAME             text, json, jsonl, csv, yaml, toml, xml, ics
+                              ICS: events/upcoming only; other exports: JSON-capable commands
     --json                    Machine-readable output
     --utc                     Use UTC for today's date
     --theme NAME              royal, dracula (visual commands)
