@@ -49,6 +49,7 @@ OPTIONS
     --once                    Display once and exit
     --json                    Machine-readable output
     --utc                     Use UTC for today's date
+    --theme NAME              royal, dracula (visual commands)
     --no-color                Disable terminal colors
     -h, --help                Show this help
     -V, --version             Show version

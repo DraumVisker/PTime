@@ -13,7 +13,7 @@ pub fn run() -> Result<(), String> {
         })
         .collect::<Result<Vec<_>, _>>()?;
 
-    let args = parser::Arguments::parse(raw)?;
+    let mut args = parser::Arguments::parse(raw)?;
 
     if args.flag("--help") {
         help::print_help();
@@ -27,7 +27,21 @@ pub fn run() -> Result<(), String> {
         return Ok(());
     }
 
-    commands::execute(&args)
+    use ptime::renderer::colors::{Theme, with_theme};
+
+    let theme = match args.values.remove("--theme") {
+        Some(value) => {
+            if !matches!(
+                args.positional.first().map(String::as_str),
+                None | Some("today" | "tui" | "month" | "year" | "info")
+            ) {
+                return Err("--theme is supported for dashboard, tui, month, year and info".into());
+            }
+            Theme::parse(&value).ok_or_else(|| format!("Unsupported theme: {value}"))?
+        }
+        None => Theme::Royal,
+    };
+    with_theme(theme, || commands::execute(&args))
 }
 
 mod live;
