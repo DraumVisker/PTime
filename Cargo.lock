@@ -173,6 +173,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "persian-time"
+version = "0.1.0-rc.1"
+dependencies = [
+ "arabic_reshaper",
+ "chrono",
+ "chrono-tz",
+ "serde_json",
+ "unicode-bidi",
+ "unicode-width",
+]
+
+[[package]]
 name = "phf"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -203,18 +215,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
-]
-
-[[package]]
-name = "ptime"
-version = "0.1.0-beta.1"
-dependencies = [
- "arabic_reshaper",
- "chrono",
- "chrono-tz",
- "serde_json",
- "unicode-bidi",
- "unicode-width",
 ]
 
 [[package]]

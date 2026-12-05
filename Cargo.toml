@@ -1,8 +1,23 @@
 [package]
-name = "ptime"
-version = "0.1.0-beta.1"
+name = "persian-time"
+version = "0.1.0-rc.1"
 edition = "2024"
-description = 'Persian Calendar and Historical Events Terminal Application'
+description = "Persian Calendar, History & Civilization"
+repository = "https://github.com/DraumVisker/PTime"
+homepage = "https://github.com/DraumVisker/PTime"
+readme = "README.md"
+license = "MIT"
+keywords = ["persian", "calendar", "jalali", "history", "cli"]
+categories = ["date-and-time", "command-line-utilities"]
+exclude = ["/dist/", "/target/", "/.github/"]
+
+[lib]
+name = "ptime"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ptime"
+path = "src/main.rs"
 [dependencies]
 arabic_reshaper = "0.4.2"
 chrono = "0.4"

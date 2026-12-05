@@ -1,39 +1,108 @@
-# PTime (Persian Time)
-Persian Calendar & History — Inside Your Terminal.
+<div align="center">
 
-## Build and test
+# PTime · Persian Time
 
-Requires Rust with edition 2024 support and the dependencies in Cargo.lock. On Linux, stty is used for terminal sizing and interactive navigation.
+**Persian Calendar, History & Civilization**
+
+*Inside Your Terminal.*
+
+[![Release](https://img.shields.io/github/v/release/DraumVisker/PTime?include_prereleases)](https://github.com/DraumVisker/PTime/releases) [![CI](https://github.com/DraumVisker/PTime/actions/workflows/ci.yml/badge.svg)](https://github.com/DraumVisker/PTime/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Crates.io](https://img.shields.io/crates/v/persian-time)](https://crates.io/crates/persian-time)
+
+[English](README.md) · [فارسی](README.fa.md)
+
+<img src="assets/screenshots/royal-dashboard.png" alt="Actual PTime Royal dashboard showing three calendars, annual progress and upcoming festivals" width="720">
+
+*Real dashboard capture from the beta development series.*
+
+</div>
+
+## Features
+
+- Solar Hijri (Jalali), Shahanshahi (Imperial Iranian) and Gregorian dates, conversion and arithmetic.
+- Live Tehran and UTC clocks; independent year progress and leap-year calculations.
+- Royal and Dracula palettes, bilingual text, persistent configuration and terminal navigation.
+- Selected Iranian festivals, historical chronology and pre-1979 occasions, with source references.
+- Personal calendar, estimated March equinox, structured exports and a Rust library.
+- Offline operation after installation. No lunar calendar engine.
+
+## Installation
+
+Linux x86_64 binaries: [GitHub Releases](https://github.com/DraumVisker/PTime/releases). Download the corresponding archive and `SHA256SUMS`, verify it, extract it, then use `install -Dm755 ptime "$HOME/.local/bin/ptime"` from the extracted directory. Ensure `~/.local/bin` is on PATH.
+
+From source (Rust with edition 2024 support):
 
 ```sh
-cargo fmt --check
-cargo test --locked --offline
-cargo clippy --locked --offline --all-targets -- -D warnings
-cargo install --path . --locked --offline --force
+git clone https://github.com/DraumVisker/PTime.git
+cd PTime
+cargo install --path . --locked
 ```
 
-## Usage
+Once published to crates.io:
 
-- `ptime`: live dashboard; Ctrl+C exits. `ptime --once` prints a single frame.
-- `ptime today --json`: machine-readable dates; Iranian calendars use Tehran and Gregorian uses UTC by default.
-- `ptime events 1405/09/30`, `ptime upcoming --days 90`: recorded occasions.
-- `ptime search نفت --category historical --json`: search event records.
-- `ptime config set language fa`: persist language. Use `auto` to restore defaults.
-- `ptime tui`: experimental keyboard navigation (h/l days, j/k months, c calendar, t today, q/Ctrl+C quit).
-- `ptime personal add 1405/09/30 "My event"`, `ptime personal list`, `ptime personal remove 1`.
+```sh
+cargo install persian-time --locked
+```
 
-## Data and limits
+The repository remains **PTime**; the registry package is **persian-time**; the executable and library are **ptime**.
 
-Only selected civil holidays and pre-1979 historical records are included; not a complete legal or historical calendar. Festival observance dates can vary by tradition. No Hijri lunar calendar is provided. Ancient chronology and astronomical equinox calculations remain unfinished. Personal events are stored locally in plain JSON; concurrent writes are not supported. The TUI is experimental and depends on a Unix terminal. If a forced termination leaves the terminal misconfigured, run `stty sane` and `reset`.
+## Quick start
 
-## Release checklist
+```sh
+ptime
+ptime --lang fa --theme dracula
+ptime --date-only
+ptime tui
+ptime convert 2026/12/05 --from gregorian --to solar
+ptime events 1405/09/30 -c solar
+ptime upcoming --days 365 --lang fa
+ptime history pahlavi
+ptime search "مهرگان" --lang fa
+ptime equinox 2027
+ptime config set theme dracula
+ptime config show
+```
 
-Run all tests and Clippy on a supported Rust toolchain; verify TUI in Kitty and Alacritty, terminal resize and Ctrl+C; verify holiday data against primary sources; select a registry name and license before public distribution. No beta release is asserted by this source bundle.
+Ctrl+C exits live mode. TUI: `h/l` day, `j/k` month, `c` calendar, `t` today, `q` quit. `--once` prints a snapshot. On Kitty and Alacritty, visual shaping is used for interactive Persian; set `PTIME_RTL=native` or `PTIME_RTL=visual` to override. Piped output defaults to logical Unicode.
 
-## Heritage and astronomy extensions
+## Machine-readable outputs
 
-`ptime history` lists selected Iranian history; `ptime history کوروش --lang fa` searches it. `ptime history pahlavi --json` provides year-precision records, BCE/CE and sources. Ancient records are not assigned invented month/day dates. The historic holiday dataset includes the documented October 26, 1976 holiday, not a modern holiday.
+```sh
+ptime today --format json
+ptime today --format csv
+ptime history achaemenid --format jsonl
+ptime history --format xml
+ptime events 1405/09/30 -c solar --format yaml
+ptime today --format toml
+ptime upcoming --days 365 --format ics > heritage.ics
+```
 
-`ptime equinox 2026 --json` estimates the March equinox in UTC and Tehran time, using Meeus, *Astronomical Algorithms*, chapter 27 and the [NASA Delta T polynomial](https://eclipse.gsfc.nasa.gov/SEcat5/deltatpoly.html). Supported Gregorian years: 2005–2050. This is not an authoritative astronomical ephemeris or a change to the leap-year engine.
+Formats apply to JSON-capable read commands; month/year and interactive TUI remain visual. `--json` remains an alias. CSV for today retains three rows; nested values in other CSV exports are JSON strings. JSONL emits one object per record; YAML uses JSON-compatible flow syntax; TOML wraps data under `data` and omits null object fields. ICS emits selected all-day events in Gregorian dates; it is not an authoritative holiday calendar. Machine output uses logical Unicode, not terminal-shaped text.
 
-The catalog remains selected, not exhaustive. No lunar calendar. The terminal UI still needs manual verification; no public beta release is claimed. License and package registry identity remain owner decisions.
+## Rust library
+
+After registry publication, add `ptime = { package = "persian-time", version = "0.1" }` to dependencies (use the explicit prerelease version during RC testing).
+
+```rust
+use ptime::{Calendar, TodaySnapshot};
+fn main() {
+    let snapshot = TodaySnapshot::now().expect("current date");
+    let progress = snapshot.year_progress(Calendar::Imperial).unwrap();
+    println!("{} days remaining", progress.remaining);
+}
+```
+
+## Data and accuracy
+
+The Shahanshahi year is the modern Solar Hijri year plus 1180, not a reconstruction of every ancient calendar. Historical records use signed BCE/CE years and year-only precision where appropriate. Festival dates are nominal conventions and may vary between communities. Holiday coverage is partial, not legal advice. Equinox estimates cover Gregorian 2005–2050; they do not establish an official calendar. Solar Hijri arithmetic uses a bounded model. Current-day Gregorian values use UTC; Iranian dates use Asia/Tehran unless explicitly overridden. Historical sources include [Encyclopaedia Iranica](https://www.iranicaonline.org/) and [UNESCO](https://ich.unesco.org/).
+
+## Development
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo doc --locked --no-deps
+cargo package --locked
+```
+
+Linux is the tested platform; other systems are not yet guaranteed, especially interactive terminal support. See [CHANGELOG](CHANGELOG.md), [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).
