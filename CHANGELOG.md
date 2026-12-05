@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-rc.1 (candidate)
+## 0.1.0
 - Add structured output formats and preserve JSON/three-row today CSV.
 - Keep redirected Persian text in logical Unicode.
 - Expand selected cultural and historical records with explicit year precision.

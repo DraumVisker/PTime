@@ -174,7 +174,7 @@ dependencies = [
 
 [[package]]
 name = "persian-time"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 dependencies = [
  "arabic_reshaper",
  "chrono",
