@@ -4,7 +4,7 @@
 
 **زمان، تاریخ و تمدن ایران؛ در ترمینال شما**
 
-[English](README.md) | [فارسی](README.fa.md)
+[English](https://github.com/DraumVisker/PTime/blob/main/README.md) | [فارسی](https://github.com/DraumVisker/PTime/blob/main/README.fa.md)
 
 <img src="assets/screenshots/royal-dashboard.png" alt="تصویر واقعی داشبورد طلایی برنامه" width="720">
 

@@ -8,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/DraumVisker/PTime?include_prereleases)](https://github.com/DraumVisker/PTime/releases) [![CI](https://github.com/DraumVisker/PTime/actions/workflows/ci.yml/badge.svg)](https://github.com/DraumVisker/PTime/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Crates.io](https://img.shields.io/crates/v/persian-time?cacheSeconds=300)](https://crates.io/crates/persian-time)
 
-[English](README.md) · [فارسی](README.fa.md)
+[English](https://github.com/DraumVisker/PTime/blob/main/README.md) · [فارسی](https://github.com/DraumVisker/PTime/blob/main/README.fa.md)
 
 <img src="assets/screenshots/royal-dashboard.png" alt="Actual PTime Royal dashboard showing three calendars, annual progress and upcoming festivals" width="720">
 
