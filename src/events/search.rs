@@ -1,6 +1,6 @@
 use super::{Event, EventCategory, all_events};
 
-fn normalize(text: &str) -> String {
+pub(crate) fn normalize(text: &str) -> String {
     text.to_lowercase()
         .replace('ي', "ی")
         .replace('ك', "ک")

@@ -106,13 +106,65 @@ pub static HISTORY: &[HistoricalRecord] = &[
         "آغاز کاربرد رسمی گاه‌شماری شاهنشاهی",
         CALENDAR
     ),
+    record!(
+        "darius-accession",
+        -522,
+        "achaemenid",
+        "Accession of Darius I",
+        "آغاز فرمانروایی داریوش بزرگ",
+        "https://www.iranicaonline.org/articles/darius-iii/"
+    ),
+    record!(
+        "xerxes-accession",
+        -486,
+        "achaemenid",
+        "Accession of Xerxes I",
+        "آغاز فرمانروایی خشایارشا",
+        "https://www.iranicaonline.org/articles/chronology-of-iranian-history-part-1/"
+    ),
+    record!(
+        "achaemenid-end",
+        -330,
+        "achaemenid",
+        "End of Achaemenid rule",
+        "پایان فرمانروایی هخامنشی",
+        "https://www.iranicaonline.org/articles/iran-ii1-pre-islamic-times/"
+    ),
+    record!(
+        "iran-name",
+        1935,
+        "pahlavi",
+        "Request to use Iran in international correspondence",
+        "درخواست کاربرد نام ایران در مکاتبات بین‌المللی",
+        "https://www.iranicaonline.org/articles/chronology-of-iranian-history-part-3/"
+    ),
+    record!(
+        "aryamehr-title",
+        1965,
+        "pahlavi",
+        "Adoption of the Aryamehr title",
+        "اعطای عنوان آریامهر",
+        "https://www.iranicaonline.org/articles/iranian-identity-iv-19th-20th-centuries/"
+    ),
+    record!(
+        "imperial-celebrations",
+        1971,
+        "pahlavi",
+        "Celebration of 2,500 years of Persian monarchy",
+        "جشن‌های دوهزار و پانصد ساله شاهنشاهی",
+        "https://www.iranicaonline.org/articles/chronology-of-iranian-history-part-3/"
+    ),
+    record!(
+        "calendar-restoration",
+        1978,
+        "pahlavi",
+        "Return to the Solar Hijri calendar era",
+        "بازگشت به مبدأ هجری شمسی",
+        "https://www.iranicaonline.org/articles/chronology-of-iranian-history-part-4/"
+    ),
 ];
 fn normalize(value: &str) -> String {
-    value
-        .to_lowercase()
-        .replace('ي', "ی")
-        .replace('ك', "ک")
-        .replace(['ـ', '\u{200c}'], "")
+    crate::events::search::normalize(value)
 }
 pub fn search_history(query: &str) -> Vec<&'static HistoricalRecord> {
     let query = normalize(query.trim());
