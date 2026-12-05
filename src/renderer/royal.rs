@@ -546,16 +546,15 @@ pub fn fit_live_dashboard(
         .map(|line| display_text(line))
         .collect::<Vec<_>>();
 
-    // Remove only empty padding rows, never borders or calendar data.
-    fn padding_row(line: &str) -> bool {
+    // Only trim the header's decorative padding. Calendar information
+    // contains intentional blank separators and must remain intact.
+    fn line_is_empty_border(line: &str) -> bool {
         let mut chars = line.chars();
         while let Some(ch) = chars.next() {
-            if ch == '\x1b' {
-                if chars.next() == Some('[') {
-                    for next in chars.by_ref() {
-                        if ('@'..='~').contains(&next) {
-                            break;
-                        }
+            if ch == '\x1b' && chars.next() == Some('[') {
+                for next in chars.by_ref() {
+                    if ('@'..='~').contains(&next) {
+                        break;
                     }
                 }
             } else if ch != '│' && !ch.is_whitespace() {
@@ -564,24 +563,14 @@ pub fn fit_live_dashboard(
         }
         true
     }
-
-    let mut inside_information = false;
-
+    let mut header_finished = false;
     let tight = output
         .lines()
         .filter(|line| {
-            let border_count = line.matches('│').count();
-
-            if border_count >= 4 {
-                inside_information = true;
+            if line.contains('╰') && line.contains('╯') {
+                header_finished = true;
             }
-
-            if line.contains('└') && line.contains('┘') {
-                inside_information = false;
-                return true;
-            }
-
-            inside_information || !padding_row(line)
+            header_finished || !line_is_empty_border(line)
         })
         .collect::<Vec<_>>()
         .join("\n");
@@ -593,27 +582,37 @@ pub fn fit_live_dashboard(
                     .iter()
                     .filter(|line| !line.trim().is_empty())
                     .take(limit)
-                    .cloned()
+                    .map(|line| {
+                        if options.language == Language::Persian {
+                            format!(
+                                "{}{} ",
+                                " ".repeat(width.saturating_sub(3 + visible_width(line))),
+                                line
+                            )
+                        } else {
+                            format!(" {line}")
+                        }
+                    })
                     .collect::<Vec<_>>();
                 if content.iter().any(|line| visible_width(line) > width - 2) {
                     continue;
                 }
                 let panel = boxed_panel(event_title, &content, width, options.colors);
-                let full =
-                    if let Some((body, footer)) = base.rsplit_once("Persian Calendar & History") {
-                        format!(
-                            "{}\n{panel}\nPersian Calendar & History{footer}",
-                            body.trim_end()
-                        )
-                    } else {
-                        format!("{base}\n{panel}")
-                    };
+                let full = if let Some((body, _)) = base.rsplit_once("Persian Calendar & History") {
+                    format!(
+                        "{}\n{panel}\n{}\n{}",
+                        body.trim_end(),
+                        center_text("Persian Calendar & History", width),
+                        center_text("Inside Your Terminal.", width)
+                    )
+                } else {
+                    format!("{base}\n{panel}")
+                };
                 if full.lines().count() <= rows {
                     return full;
                 }
             }
         }
-        // If even a small events panel cannot fit, keep the Royal calendar itself.
         if tight.lines().count() <= rows {
             return tight;
         }

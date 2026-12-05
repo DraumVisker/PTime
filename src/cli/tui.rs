@@ -87,7 +87,20 @@ pub fn run(mut calendar: Calendar, mut options: RenderOptions) -> Result<(), Str
             size.columns,
             size.rows.saturating_sub(2),
         );
-        let output = format!("{output}\nh/l day | j/k month | c calendar | t today | q quit");
+        let hint = "h/l day | j/k month | c calendar | t today | q quit";
+        let width = output
+            .lines()
+            .map(ptime::renderer::layout::visible_width)
+            .max()
+            .unwrap_or(0);
+        let output = if hint.len() <= size.columns {
+            format!(
+                "{output}\n{}",
+                ptime::renderer::layout::center_text(hint, width)
+            )
+        } else {
+            output
+        };
         print!(
             "\x1b[H\x1b[2J{}",
             center_dashboard(&output, size.columns, size.rows)
