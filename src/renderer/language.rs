@@ -25,6 +25,10 @@ pub struct RenderOptions {
     pub numerals: Numerals,
     pub week_start: WeekStart,
     pub colors: bool,
+    pub show_events: bool,
+    pub show_progress: bool,
+    pub show_clock: bool,
+    pub compact: bool,
 }
 
 impl RenderOptions {
@@ -37,6 +41,10 @@ impl RenderOptions {
                 Calendar::SolarHijri | Calendar::Imperial => WeekStart::Saturday,
             },
             colors: true,
+            show_events: true,
+            show_progress: true,
+            show_clock: true,
+            compact: false,
         }
     }
 

@@ -46,6 +46,13 @@ OPTIONS
     --weeks N                 Number of weeks
     --months N                Number of months
     --years N                 Number of years
+    --layout NAME             royal or compact (dashboard)
+    --watch N                 Refresh every 1..3600 seconds
+    --date-only               Print date and exit
+    --time-only               Show clock (live on terminal)
+    --no-events               Hide dashboard events
+    --no-progress             Hide annual progress
+    --no-clock                Hide dashboard clocks
     --once                    Display once and exit
     --json                    Machine-readable output
     --utc                     Use UTC for today's date

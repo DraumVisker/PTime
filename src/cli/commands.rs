@@ -89,6 +89,14 @@ fn options(calendar: Calendar, args: &Arguments) -> Result<RenderOptions, String
         }
     }
 
+    options.show_events = !args.flag("--no-events");
+    options.show_progress = !args.flag("--no-progress");
+    options.show_clock = !args.flag("--no-clock");
+    options.compact = match args.value("--layout") {
+        None | Some("royal") => false,
+        Some("compact") => true,
+        Some(value) => return Err(format!("Unsupported layout: {value}")),
+    };
     Ok(options)
 }
 
@@ -364,7 +372,36 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
         }
 
         [] | ["today"] => {
-            args.validate_options(&common, &["--json", "--utc", "--no-color", "--once"])?;
+            let mut allowed = common.to_vec();
+            allowed.extend(["--watch", "--layout"]);
+            args.validate_options(
+                &allowed,
+                &[
+                    "--json",
+                    "--utc",
+                    "--no-color",
+                    "--once",
+                    "--date-only",
+                    "--time-only",
+                    "--no-events",
+                    "--no-progress",
+                    "--no-clock",
+                ],
+            )?;
+            if args.flag("--date-only") && args.flag("--time-only") {
+                return Err("Choose either --date-only or --time-only".into());
+            }
+            if args.flag("--json") && (args.flag("--time-only") || args.flag("--date-only")) {
+                return Err("Use --json without date-only or time-only".into());
+            }
+            if args.value("--watch").is_some()
+                && (args.flag("--once") || args.flag("--json") || args.flag("--date-only"))
+            {
+                return Err("--watch requires live mode".into());
+            }
+            if args.flag("--time-only") && args.flag("--no-clock") {
+                return Err("--time-only conflicts with --no-clock".into());
+            }
         }
 
         ["info", _] | ["weekday", _] | ["diff", _, _] => {
@@ -412,7 +449,31 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
         }
 
         [] | ["today"] => {
+            let refresh = parser::number::<u64>(args.value("--watch").unwrap_or("1"))?;
+            if !(1..=3600).contains(&refresh) {
+                return Err("Refresh interval must be 1..=3600 seconds".into());
+            }
+            if args.flag("--date-only") {
+                return print_date(&today(calendar, args)?, calendar, args, &options);
+            }
             let render = || {
+                if args.flag("--time-only") {
+                    let timestamp = calc::system_unix_timestamp().ok_or("Time unavailable")?;
+                    let target = if args.flag("--utc") {
+                        Calendar::Gregorian
+                    } else {
+                        calendar
+                    };
+                    let clock = ptime::clock_at(timestamp, target).ok_or("Time unavailable")?;
+                    let text =
+                        ptime::renderer::digits::format_number(clock.format(), options.numerals);
+                    if is_interactive() && !args.flag("--once") {
+                        print!("\r{text}");
+                    } else {
+                        println!("{text}");
+                    }
+                    return Ok(());
+                }
                 if args.flag("--utc") {
                     let date = today(calendar, args)?;
 
@@ -432,7 +493,7 @@ pub fn execute(args: &Arguments) -> Result<(), String> {
             };
 
             if is_interactive() && !args.flag("--once") && !args.flag("--json") {
-                super::live::run(render)
+                super::live::run(render, refresh)
             } else {
                 render()
             }

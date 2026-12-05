@@ -201,9 +201,12 @@ fn render_information_panel(
         if let Some(snapshot) = snapshot {
             let clock = snapshot.clock(target);
 
-            let time = format_number(clock.format(), options.numerals);
-
-            lines.push(format!("  {value}  {time}"));
+            if options.show_clock {
+                let time = format_number(clock.format(), options.numerals);
+                lines.push(format!("  {value}  {time}"));
+            } else {
+                lines.push(format!("  {value}"));
+            }
 
             lines.push(format!(
                 "  {}",
@@ -389,48 +392,57 @@ fn render_compact(
         } {
             lines.push(display_text(calendar_name(target, options.language)));
 
-            lines.push(format_date(&value, options.numerals));
+            let date_text = format_date(&value, options.numerals);
+            if let Some(snapshot) = snapshot.filter(|_| options.show_clock) {
+                lines.push(format!(
+                    "{date_text}  {}",
+                    format_number(snapshot.clock(target).format(), options.numerals)
+                ));
+            } else {
+                lines.push(date_text);
+            }
         }
     }
 
-    lines.push(String::new());
+    if options.show_progress {
+        lines.push(String::new());
 
-    for target in [
-        Calendar::SolarHijri,
-        Calendar::Imperial,
-        Calendar::Gregorian,
-    ] {
-        let progress = match snapshot {
-            Some(snapshot) => snapshot.year_progress(target),
-            None => convert(date, calendar, target)
-                .and_then(|date| crate::YearProgress::calculate(&date, target)),
-        };
+        for target in [
+            Calendar::SolarHijri,
+            Calendar::Imperial,
+            Calendar::Gregorian,
+        ] {
+            let progress = match snapshot {
+                Some(snapshot) => snapshot.year_progress(target),
+                None => convert(date, calendar, target)
+                    .and_then(|date| crate::YearProgress::calculate(&date, target)),
+            };
 
-        let Some(progress) = progress else {
-            continue;
-        };
+            let Some(progress) = progress else {
+                continue;
+            };
 
-        lines.push(display_text(calendar_name(target, options.language)));
+            lines.push(display_text(calendar_name(target, options.language)));
 
-        let remaining = format_number(progress.remaining, options.numerals);
+            let remaining = format_number(progress.remaining, options.numerals);
 
-        let percentage = format_number(format!("{:.2}", progress.percentage), options.numerals);
+            let percentage = format_number(format!("{:.2}", progress.percentage), options.numerals);
 
-        let percentage = if options.language == Language::Persian {
-            format!("{}٪", percentage.replace('.', "٫"))
-        } else {
-            format!("{percentage}%")
-        };
+            let percentage = if options.language == Language::Persian {
+                format!("{}٪", percentage.replace('.', "٫"))
+            } else {
+                format!("{percentage}%")
+            };
 
-        lines.push(format!(
-            "{}: {}",
-            display_text(localized("Days remaining", "روزهای باقی‌مانده", options,)),
-            remaining,
-        ));
+            lines.push(format!(
+                "{}: {}",
+                display_text(localized("Days remaining", "روزهای باقی‌مانده", options,)),
+                remaining,
+            ));
 
-        lines.push(percentage);
+            lines.push(percentage);
+        }
     }
-
     let mut output = Vec::new();
 
     for line in lines {
@@ -458,7 +470,7 @@ fn render_royal_internal(
 ) -> Option<String> {
     to_jdn(date, calendar)?;
 
-    if columns < 42 {
+    if options.compact || columns < 42 {
         return render_compact(date, calendar, columns, options, snapshot);
     }
 
@@ -472,7 +484,14 @@ fn render_royal_internal(
 
     let info = render_information_panel(date, calendar, options, snapshot)?;
 
-    let progress = render_progress_panel(date, calendar, width, options, snapshot)?;
+    let progress = if options.show_progress {
+        format!(
+            "{}\n",
+            render_progress_panel(date, calendar, width, options, snapshot)?
+        )
+    } else {
+        String::new()
+    };
 
     let body = if wide {
         {
@@ -490,7 +509,7 @@ fn render_royal_internal(
     ]
     .join("\n");
 
-    Some(format!("{header}\n{body}\n{progress}\n{footer}"))
+    Some(format!("{header}\n{body}\n{progress}{footer}"))
 }
 
 pub fn render_royal(date: &Date, calendar: Calendar, options: &RenderOptions) -> Option<String> {
@@ -540,11 +559,18 @@ pub fn fit_live_dashboard(
     columns: usize,
     rows: usize,
 ) -> String {
+    if (options.compact || !options.show_events) && output.lines().count() <= rows {
+        return output.to_owned();
+    }
     let width = output.lines().map(visible_width).max().unwrap_or(0);
-    let lines = super::events::event_lines(date, calendar, options.language == Language::Persian)
-        .iter()
-        .map(|line| display_text(line))
-        .collect::<Vec<_>>();
+    let lines = if options.show_events {
+        super::events::event_lines(date, calendar, options.language == Language::Persian)
+            .iter()
+            .map(|line| display_text(line))
+            .collect::<Vec<_>>()
+    } else {
+        Vec::new()
+    };
 
     // Only trim the header's decorative padding. Calendar information
     // contains intentional blank separators and must remain intact.
@@ -574,7 +600,7 @@ pub fn fit_live_dashboard(
         })
         .collect::<Vec<_>>()
         .join("\n");
-    if width >= 40 && width <= columns {
+    if !options.compact && options.show_events && width >= 40 && width <= columns {
         let event_title = localized("Events & Holidays", "مناسبت‌ها", options);
         for limit in (1..=lines.len()).rev() {
             for base in [output, tight.as_str()] {
@@ -635,6 +661,7 @@ pub fn fit_live_dashboard(
         if let Some(value) = value {
             compact.push(display_text(calendar_name(target, options.language)));
             let clock = snapshot
+                .filter(|_| options.show_clock)
                 .map(|s| format_number(s.clock(target).format(), options.numerals))
                 .unwrap_or_default();
             compact.push(format!(
@@ -642,7 +669,9 @@ pub fn fit_live_dashboard(
                 format_date(&value, options.numerals),
                 clock
             ));
-            if let Some(p) = crate::YearProgress::calculate(&value, target) {
+            if let Some(p) =
+                crate::YearProgress::calculate(&value, target).filter(|_| options.show_progress)
+            {
                 compact.push(format!(
                     "{} / {} | {}: {}",
                     format_number(p.elapsed, options.numerals),

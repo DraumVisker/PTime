@@ -25,8 +25,9 @@ impl Arguments {
             };
 
             match argument.as_str() {
-                "--theme" | "--calendar" | "--lang" | "--digits" | "--week-start" | "--from"
-                | "--to" | "--category" | "--days" | "--weeks" | "--months" | "--years" => {
+                "--theme" | "--layout" | "--watch" | "--calendar" | "--lang" | "--digits"
+                | "--week-start" | "--from" | "--to" | "--category" | "--days" | "--weeks"
+                | "--months" | "--years" => {
                     let value = iter
                         .next()
                         .ok_or_else(|| format!("Missing value for {argument}"))?;
@@ -40,7 +41,8 @@ impl Arguments {
                     }
                 }
 
-                "--json" | "--utc" | "--no-color" | "--once" | "--help" | "--version" => {
+                "--json" | "--utc" | "--no-color" | "--once" | "--date-only" | "--time-only"
+                | "--no-events" | "--no-progress" | "--no-clock" | "--help" | "--version" => {
                     if result.flags.contains(&argument) {
                         return Err(format!("Duplicate flag: {argument}"));
                     }
