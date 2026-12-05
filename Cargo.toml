@@ -4,7 +4,6 @@ version = "0.1.0-rc.1"
 edition = "2024"
 description = "Persian Calendar, History & Civilization"
 repository = "https://github.com/DraumVisker/PTime"
-homepage = "https://github.com/DraumVisker/PTime"
 readme = "README.md"
 license = "MIT"
 keywords = ["persian", "calendar", "jalali", "history", "cli"]
